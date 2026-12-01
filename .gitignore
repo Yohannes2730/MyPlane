@@ -15,10 +15,14 @@
 
 # next.js
 /.next/
+/frontend/.next/
 /out/
 
 # production
 /build
+
+# nested app dependencies
+/frontend/node_modules/
 
 # misc
 .DS_Store
