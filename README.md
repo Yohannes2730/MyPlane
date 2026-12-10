@@ -8,8 +8,6 @@
   Organize your plans, manage your activities, stay on schedule, and track your progress.
 </p>
 
----
-
 ## Overview
 
 **MyPlane** is a personal planning and reminder platform designed to help individuals organize their goals, plans, and activities across daily, weekly, monthly, and annual time periods.
@@ -127,6 +125,17 @@ flowchart TD
 ```
 
 ### Architecture Overview
+
+```bash
+npm --prefix frontend install
+npm run dev
+```
+
+Open http://localhost:3000. The root URL redirects to the dashboard with a
+locale prefix (for example, `/en/dashboard` or `/am/dashboard`).
+
+The Next.js app and its routes are in `frontend/`. Root-level npm commands
+forward to that app.
 
 | Component | Responsibility |
 |---|---|

@@ -7,10 +7,10 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Plan your days, weeks, months, and years.",
     start_url: "/en/dashboard",
     display: "standalone",
-    background_color: "#f7f8f6",
-    theme_color: "#f7f8f6",
+    background_color: "#f5f6fa",
+    theme_color: "#f5f6fa",
     icons: [
-      { src: "/icons/myplane.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" },
+      { src: "/icons/myplane.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
     ],
   };
 }

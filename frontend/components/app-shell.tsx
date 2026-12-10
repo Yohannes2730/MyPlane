@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Search,
   Settings,
   Sun,
   TrendingUp,
@@ -80,7 +81,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("myplane-theme");
-    const prefersDark = savedTheme === "dark";
+    const prefersDark =
+      savedTheme === "dark" ||
+      (savedTheme === null && window.matchMedia("(prefers-color-scheme: dark)").matches);
     setDarkMode(prefersDark);
     document.documentElement.classList.toggle("dark", prefersDark);
   }, []);
@@ -201,6 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="workspace">
         <header className="topbar">
           <form className="topbar-search" role="search" onSubmit={submitSearch}>
+            <Search size={16} aria-hidden="true" />
             <input
               aria-label={t("common.search")}
               placeholder={t("common.search")}
