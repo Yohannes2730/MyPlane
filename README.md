@@ -417,53 +417,24 @@ The application is designed to work across supported desktop, tablet, and mobile
 
 ## Project Structure
 
-The following represents a proposed project structure as the application develops.
+The Next.js frontend is the only implemented application in this repository. Root-level npm scripts are convenience wrappers for the frontend; install its dependencies with `npm --prefix frontend install`.
 
 ```text
 MyPlane/
+├── package.json                 # Root command wrappers
+├── README.md
 ├── frontend/
-│   ├── src/
-│   │   ├── app/
-│   │   ├── components/
-│   │   ├── features/
-│   │   ├── hooks/
-│   │   ├── lib/
-│   │   ├── locales/
-│   │   └── types/
-│   └── public/
-│
-├── backend/
-│   ├── src/
-│   │   ├── auth/
-│   │   ├── users/
-│   │   ├── localization/
-│   │   ├── planning-preferences/
-│   │   ├── plans/
-│   │   ├── goals/
-│   │   ├── activities/
-│   │   ├── categories/
-│   │   ├── reminders/
-│   │   ├── notifications/
-│   │   ├── calendar/
-│   │   ├── progress/
-│   │   ├── settings/
-│   │   ├── administration/
-│   │   ├── prisma/
-│   │   └── main.ts
-│   ├── prisma/
-│   └── test/
-│
-├── infrastructure/
-│   ├── docker/
-│   └── nginx/
-│
-├── docs/
-│
-├── docker-compose.yml
-└── README.md
+│   ├── app/                     # Locale-aware routes and layouts
+│   ├── components/              # Shared UI and application components
+│   ├── i18n/                    # Locale configuration
+│   ├── lib/                     # API helpers, types, and query keys
+│   ├── messages/                # Translation messages
+│   ├── public/                  # PWA assets and service worker
+│   ├── next.config.ts
+│   └── package.json             # Frontend dependencies and scripts
 ```
 
-<sub>This structure is a proposed organization and may change during implementation.</sub>
+The backend, database, workers, and deployment components shown in the architecture overview are planned; they are not present in the current repository.
 
 ---
 
