@@ -1,0 +1,61 @@
+model Notification {
+  id            String    @id @default(cuid())
+  userId        String
+  reminderId    String?
+  planId        String?
+  activityId    String?
+  titleKey      String
+  bodyKey       String
+  params        Json      @default("{}")
+  renderedTitle String
+  renderedBody  String
+  locale        String    @default("en")
+  actions       Json      @default("[]")
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminder   Reminder?              @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+  plan       Plan?                  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  activity   Activity?              @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([planId])
+  @@index([activityId])
+}
+
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  userId         String
+  notificationId String
+  reminderId     String?
+  channel        NotificationChannel
+  dedupeKey      String              @unique
+  status         String
+  error          String?
+  deliveredAt    DateTime?
+  createdAt      DateTime            @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  reminder     Reminder?    @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, channel, status])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

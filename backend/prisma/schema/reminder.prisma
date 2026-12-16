@@ -1,0 +1,32 @@
+model Reminder {
+  id            String         @id @default(cuid())
+  userId        String
+  kind          ReminderKind
+  planningType  PlanningType
+  periodKey     String?
+  planId        String?
+  activityId    String?
+  offsetLabel   String
+  scheduledFor  DateTime
+  localWallTime String
+  timezone      String
+  status        ReminderStatus @default(PENDING)
+  bullJobId     String?
+  dedupeKey     String         @unique
+  attempts      Int            @default(0)
+  lastError     String?
+  sentAt        DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          Plan?                  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  activity      Activity?              @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+  deliveries    NotificationDelivery[]
+
+  @@index([userId, status, scheduledFor])
+  @@index([userId, planningType, periodKey, status])
+  @@index([activityId, status])
+}

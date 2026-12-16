@@ -1,0 +1,30 @@
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String?   @default("user")
+  banned        Boolean?  @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions            Session[]
+  accounts            Account[]
+  profile             UserProfile?
+  planningPreferences PlanningTypePreference[]
+  categories          Category[]
+  plans               Plan[]
+  goals               Goal[]
+  activities          Activity[]
+  confirmations       Confirmation[]
+  reminders           Reminder[]
+  notifications       Notification[]
+  deliveries          NotificationDelivery[]
+  pushSubscriptions   PushSubscription[]
+  auditEvents         AuditEvent[]
+
+  @@map("user")
+}

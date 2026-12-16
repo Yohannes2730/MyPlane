@@ -1,0 +1,28 @@
+model UserProfile {
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  locale                  String   @default("en")
+  timezone                String   @default("UTC")
+  onboardingCompleted     Boolean  @default(false)
+  inAppNotifications      Boolean  @default(true)
+  pushNotifications       Boolean  @default(true)
+  emailNotifications      Boolean  @default(false)
+  dailyRemindersEnabled   Boolean  @default(true)
+  dailyReminderMinutes    Int[]    @default([10, 5, 1])
+  weeklyRemindersEnabled  Boolean  @default(true)
+  weeklyPrepTime          String   @default("09:00")
+  weeklyStartTime         String   @default("06:00")
+  monthlyRemindersEnabled Boolean  @default(true)
+  monthlyPrepDays         Int[]    @default([7, 3, 1])
+  monthlyPrepTime         String   @default("09:00")
+  monthlyStartTime        String   @default("06:00")
+  annualRemindersEnabled  Boolean  @default(true)
+  annualPrepMonths        Int      @default(1)
+  annualPrepDays          Int[]    @default([7, 3, 1])
+  annualPrepTime          String   @default("09:00")
+  annualStartTime         String   @default("06:00")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

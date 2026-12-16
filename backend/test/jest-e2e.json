@@ -1,0 +1,20 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts", "mjs"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "test/.*\\.e2e-spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j|mj)s$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "allowJs": true,
+          "esModuleInterop": true
+        }
+      }
+    ]
+  },
+  "transformIgnorePatterns": [
+    "node_modules/(?!.*(@nestjs/config|better-auth|better-call|@better-auth|@better-fetch|@standard-schema|kysely|@noble|jose|rou3|defu|destr|ohash|uncrypto|iron-webcrypto|nanostores|@nanostores|@oslojs|oslo|web-push|http-ece|http_ece|https-proxy-agent|agent-base|proxy-agent-negotiate|path-to-regexp|set-cookie-parser|nodemailer|zod)/)"
+  ]
+}

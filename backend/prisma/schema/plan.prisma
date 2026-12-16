@@ -1,0 +1,43 @@
+model Plan {
+  id           String       @id @default(cuid())
+  userId       String
+  planningType PlanningType
+  title        String
+  description  String?
+  notes        String?
+  priorities   String[]     @default([])
+  periodKey    String
+  periodStart  DateTime
+  periodEnd    DateTime
+  confirmedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goals         Goal[]
+  activities    Activity[]
+  confirmations Confirmation[]
+  reminders     Reminder[]
+  notifications Notification[]
+
+  @@index([userId, planningType, periodKey])
+  @@index([userId, periodStart, periodEnd])
+}
+
+model Confirmation {
+  id          String                 @id @default(cuid())
+  userId      String
+  entityType  ConfirmationEntityType
+  planId      String?
+  activityId  String?
+  channel     String                 @default("APP")
+  confirmedAt DateTime               @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     Plan?     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  activity Activity? @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([userId, entityType, confirmedAt])
+  @@index([planId])
+  @@index([activityId])
+}

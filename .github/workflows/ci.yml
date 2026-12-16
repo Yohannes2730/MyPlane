@@ -1,0 +1,85 @@
+name: MyPlane CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: myplane
+          POSTGRES_PASSWORD: myplane_ci_password
+          POSTGRES_DB: myplane
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://myplane:myplane_ci_password@localhost:5432/myplane?schema=public
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      BETTER_AUTH_SECRET: ci_secret_at_least_32_characters_long_12345
+      BETTER_AUTH_URL: http://localhost:3001
+      APP_URL: http://localhost:3000
+      CORS_ORIGIN: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: Build shared package
+        run: |
+          ./backend/node_modules/.bin/tsc -p packages/shared/tsconfig.json
+          mkdir -p backend/node_modules/@myplane frontend/node_modules/@myplane
+          ln -sfn ../../../packages/shared backend/node_modules/@myplane/shared
+          ln -sfn ../../../packages/shared frontend/node_modules/@myplane/shared
+          ln -sfn ../backend/node_modules worker/node_modules
+
+      - name: Prisma generate & migrate
+        working-directory: backend
+        run: |
+          npx prisma validate
+          npx prisma migrate deploy
+          npx prisma generate
+
+      - name: Backend build, lint & tests
+        working-directory: backend
+        run: |
+          npm run build
+          npm test
+          npm run test:e2e
+
+      - name: Worker build
+        run: ./backend/node_modules/.bin/tsc -p worker/tsconfig.json
+
+      - name: Frontend lint & build
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run build

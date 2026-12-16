@@ -1,0 +1,19 @@
+{
+  "name": "MyPlane — Personal Planning & Reminders",
+  "short_name": "MyPlane",
+  "description": "Personal daily, weekly, monthly, and annual planning, reminders, confirmations, and progress tracking.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/myplane-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
