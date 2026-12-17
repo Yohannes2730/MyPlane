@@ -1,3 +1,4 @@
+import type { ProgressSummary } from '@myplane/shared';
 import { PlanningType } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 export declare class ProgressService {

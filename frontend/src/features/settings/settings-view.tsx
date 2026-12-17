@@ -250,6 +250,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
               id="set-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              placeholder={t('settings.namePlaceholder')}
               required
             />
           </div>
@@ -290,6 +291,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
               list="common-tz-list"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
+              placeholder={t('settings.timezonePlaceholder')}
               required
             />
             <datalist id="common-tz-list">

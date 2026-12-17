@@ -26,20 +26,20 @@ export declare class GoalsService {
         subGoals: {
             id: string;
             planningType: import("@prisma/client").$Enums.PlanningType;
-            title: string;
             completed: boolean;
+            title: string;
         }[];
     } & {
         id: string;
         userId: string;
-        planningType: import("@prisma/client").$Enums.PlanningType;
-        planId: string | null;
         createdAt: Date;
         updatedAt: Date;
+        planningType: import("@prisma/client").$Enums.PlanningType;
+        planId: string | null;
+        completed: boolean;
         title: string;
         description: string | null;
         completedAt: Date | null;
-        completed: boolean;
         parentGoalId: string | null;
         targetValue: number | null;
         currentValue: number | null;
@@ -70,14 +70,14 @@ export declare class GoalsService {
     } & {
         id: string;
         userId: string;
-        planningType: import("@prisma/client").$Enums.PlanningType;
-        planId: string | null;
         createdAt: Date;
         updatedAt: Date;
+        planningType: import("@prisma/client").$Enums.PlanningType;
+        planId: string | null;
+        completed: boolean;
         title: string;
         description: string | null;
         completedAt: Date | null;
-        completed: boolean;
         parentGoalId: string | null;
         targetValue: number | null;
         currentValue: number | null;
@@ -105,20 +105,20 @@ export declare class GoalsService {
         } | null;
         subGoals: {
             id: string;
-            title: string;
             completed: boolean;
+            title: string;
         }[];
     } & {
         id: string;
         userId: string;
-        planningType: import("@prisma/client").$Enums.PlanningType;
-        planId: string | null;
         createdAt: Date;
         updatedAt: Date;
+        planningType: import("@prisma/client").$Enums.PlanningType;
+        planId: string | null;
+        completed: boolean;
         title: string;
         description: string | null;
         completedAt: Date | null;
-        completed: boolean;
         parentGoalId: string | null;
         targetValue: number | null;
         currentValue: number | null;

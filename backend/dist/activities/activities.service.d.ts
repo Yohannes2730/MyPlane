@@ -17,18 +17,12 @@ export declare class ActivitiesService {
         limit: number;
     }): Promise<{
         items: ({
-            plan: {
-                id: string;
-                planningType: import("@prisma/client").$Enums.PlanningType;
-                periodKey: string;
-                title: string;
-            };
             category: {
+                name: string;
                 id: string;
                 userId: string;
                 createdAt: Date;
                 updatedAt: Date;
-                name: string;
                 color: string;
             } | null;
             goal: {
@@ -36,28 +30,34 @@ export declare class ActivitiesService {
                 planningType: import("@prisma/client").$Enums.PlanningType;
                 title: string;
             } | null;
+            plan: {
+                id: string;
+                planningType: import("@prisma/client").$Enums.PlanningType;
+                periodKey: string;
+                title: string;
+            };
         } & {
             id: string;
             userId: string;
+            createdAt: Date;
+            updatedAt: Date;
             planId: string;
             status: import("@prisma/client").$Enums.ActivityStatus;
             cancelledAt: Date | null;
-            createdAt: Date;
-            updatedAt: Date;
-            title: string;
-            description: string | null;
-            confirmedAt: Date | null;
+            priority: import("@prisma/client").$Enums.PriorityLevel;
             categoryId: string | null;
             goalId: string | null;
+            title: string;
+            description: string | null;
             scheduledDate: string;
             startTime: string | null;
             endTime: string | null;
             startAt: Date | null;
             endAt: Date | null;
             deadlineAt: Date;
-            priority: import("@prisma/client").$Enums.PriorityLevel;
             remindersEnabled: boolean;
             reminderMinutes: number[];
+            confirmedAt: Date | null;
             startedAt: Date | null;
             completedAt: Date | null;
             missedAt: Date | null;
@@ -68,6 +68,19 @@ export declare class ActivitiesService {
         totalPages: number;
     }>;
     getById(userId: string, id: string): Promise<{
+        category: {
+            name: string;
+            id: string;
+            userId: string;
+            createdAt: Date;
+            updatedAt: Date;
+            color: string;
+        } | null;
+        goal: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            title: string;
+        } | null;
         plan: {
             id: string;
             planningType: import("@prisma/client").$Enums.PlanningType;
@@ -86,15 +99,17 @@ export declare class ActivitiesService {
         reminders: {
             id: string;
             userId: string;
-            kind: import("@prisma/client").$Enums.ReminderKind;
+            timezone: string;
+            createdAt: Date;
+            updatedAt: Date;
             planningType: import("@prisma/client").$Enums.PlanningType;
+            kind: import("@prisma/client").$Enums.ReminderKind;
             periodKey: string | null;
             planId: string | null;
             activityId: string | null;
             offsetLabel: string;
             scheduledFor: Date;
             localWallTime: string;
-            timezone: string;
             status: import("@prisma/client").$Enums.ReminderStatus;
             bullJobId: string | null;
             dedupeKey: string;
@@ -102,44 +117,29 @@ export declare class ActivitiesService {
             lastError: string | null;
             sentAt: Date | null;
             cancelledAt: Date | null;
-            createdAt: Date;
-            updatedAt: Date;
         }[];
-        category: {
-            id: string;
-            userId: string;
-            createdAt: Date;
-            updatedAt: Date;
-            name: string;
-            color: string;
-        } | null;
-        goal: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            title: string;
-        } | null;
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
@@ -157,18 +157,12 @@ export declare class ActivitiesService {
         remindersEnabled?: boolean;
         reminderMinutes?: number[];
     }): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -176,28 +170,34 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
@@ -214,18 +214,12 @@ export declare class ActivitiesService {
         startTime?: string | null;
         endTime?: string | null;
     }): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -233,28 +227,34 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
@@ -264,18 +264,12 @@ export declare class ActivitiesService {
         startTime?: string | null;
         endTime?: string | null;
     }): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -283,45 +277,45 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
     }>;
     confirm(userId: string, id: string, channel?: string): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -329,45 +323,45 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
     }>;
     start(userId: string, id: string): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -375,45 +369,45 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
     }>;
     complete(userId: string, id: string): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -421,45 +415,45 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
     }>;
     cancel(userId: string, id: string): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -467,45 +461,45 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;
     }>;
     reopen(userId: string, id: string): Promise<{
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        };
         category: {
+            name: string;
             id: string;
             userId: string;
             createdAt: Date;
             updatedAt: Date;
-            name: string;
             color: string;
         } | null;
         goal: {
@@ -513,28 +507,34 @@ export declare class ActivitiesService {
             planningType: import("@prisma/client").$Enums.PlanningType;
             title: string;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        };
     } & {
         id: string;
         userId: string;
+        createdAt: Date;
+        updatedAt: Date;
         planId: string;
         status: import("@prisma/client").$Enums.ActivityStatus;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
-        title: string;
-        description: string | null;
-        confirmedAt: Date | null;
+        priority: import("@prisma/client").$Enums.PriorityLevel;
         categoryId: string | null;
         goalId: string | null;
+        title: string;
+        description: string | null;
         scheduledDate: string;
         startTime: string | null;
         endTime: string | null;
         startAt: Date | null;
         endAt: Date | null;
         deadlineAt: Date;
-        priority: import("@prisma/client").$Enums.PriorityLevel;
         remindersEnabled: boolean;
         reminderMinutes: number[];
+        confirmedAt: Date | null;
         startedAt: Date | null;
         completedAt: Date | null;
         missedAt: Date | null;

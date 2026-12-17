@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ProgressSummary } from '@myplane/shared';
 import { ActivityStatus, PlanningType } from '@prisma/client';
 import { DateTime } from 'luxon';
 import { PrismaService } from '../database/prisma.service';
+import { assertValidIanaTimezone } from '../common/utils/timezone.util';
 
 @Injectable()
 export class ProgressService {
@@ -32,10 +33,32 @@ export class ProgressService {
       goalsSummary: { total: number; completed: number };
     }
   > {
+    assertValidIanaTimezone(timezone);
+
     const now = DateTime.now().setZone(timezone);
     const dateFrom =
       options.dateFrom ?? now.startOf('month').toFormat('yyyy-MM-dd');
     const dateTo = options.dateTo ?? now.endOf('month').toFormat('yyyy-MM-dd');
+
+    for (const [fieldName, date] of [
+      ['dateFrom', dateFrom],
+      ['dateTo', dateTo],
+    ] as const) {
+      const parsed = DateTime.fromISO(date, { zone: timezone });
+      if (!parsed.isValid || parsed.toFormat('yyyy-MM-dd') !== date) {
+        throw new BadRequestException({
+          code: 'INVALID_DATE_FORMAT',
+          message: `Invalid ${fieldName} date`,
+        });
+      }
+    }
+
+    if (dateFrom > dateTo) {
+      throw new BadRequestException({
+        code: 'INVALID_DATE_RANGE',
+        message: 'dateFrom must not be after dateTo',
+      });
+    }
 
     let allowedTypes: PlanningType[] | undefined;
     if (!options.includeDisabled) {
@@ -46,16 +69,23 @@ export class ProgressService {
       allowedTypes = prefs.map((p) => p.planningType);
     }
 
+    const planningTypeFilter =
+      options.planningType && allowedTypes
+        ? allowedTypes.includes(options.planningType)
+          ? options.planningType
+          : { in: [] as PlanningType[] }
+        : options.planningType
+          ? options.planningType
+          : allowedTypes
+            ? { in: allowedTypes }
+            : undefined;
+
     const activities = await this.prisma.activity.findMany({
       where: {
         userId,
         scheduledDate: { gte: dateFrom, lte: dateTo },
         plan: {
-          ...(options.planningType
-            ? { planningType: options.planningType }
-            : allowedTypes
-              ? { planningType: { in: allowedTypes } }
-              : {}),
+          ...(planningTypeFilter ? { planningType: planningTypeFilter } : {}),
         },
       },
       select: {
@@ -135,11 +165,7 @@ export class ProgressService {
     const goals = await this.prisma.goal.findMany({
       where: {
         userId,
-        ...(options.planningType
-          ? { planningType: options.planningType }
-          : allowedTypes
-            ? { planningType: { in: allowedTypes } }
-            : {}),
+        ...(planningTypeFilter ? { planningType: planningTypeFilter } : {}),
       },
       select: { completed: true },
     });

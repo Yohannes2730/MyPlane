@@ -33,12 +33,6 @@ export declare class RemindersService {
     resumePlanningTypeReminders(userId: string, planningType: PlanningType): Promise<void>;
     recalculateForUser(userId: string, newTimezone?: string): Promise<void>;
     listUserReminders(userId: string, status?: ReminderStatus, limit?: number): Promise<({
-        plan: {
-            id: string;
-            planningType: import("@prisma/client").$Enums.PlanningType;
-            periodKey: string;
-            title: string;
-        } | null;
         activity: {
             id: string;
             status: import("@prisma/client").$Enums.ActivityStatus;
@@ -46,18 +40,26 @@ export declare class RemindersService {
             scheduledDate: string;
             startTime: string | null;
         } | null;
+        plan: {
+            id: string;
+            planningType: import("@prisma/client").$Enums.PlanningType;
+            periodKey: string;
+            title: string;
+        } | null;
     } & {
         id: string;
         userId: string;
-        kind: import("@prisma/client").$Enums.ReminderKind;
+        timezone: string;
+        createdAt: Date;
+        updatedAt: Date;
         planningType: import("@prisma/client").$Enums.PlanningType;
+        kind: import("@prisma/client").$Enums.ReminderKind;
         periodKey: string | null;
         planId: string | null;
         activityId: string | null;
         offsetLabel: string;
         scheduledFor: Date;
         localWallTime: string;
-        timezone: string;
         status: import("@prisma/client").$Enums.ReminderStatus;
         bullJobId: string | null;
         dedupeKey: string;
@@ -65,7 +67,5 @@ export declare class RemindersService {
         lastError: string | null;
         sentAt: Date | null;
         cancelledAt: Date | null;
-        createdAt: Date;
-        updatedAt: Date;
     })[]>;
 }

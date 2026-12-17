@@ -18,6 +18,18 @@ declare const progressQuerySchema: z.ZodObject<{
 export declare class ProgressController {
     private readonly service;
     constructor(service: ProgressService);
-    getProgress(user: AuthenticatedUser, query: z.infer<typeof progressQuerySchema>): Promise<any>;
+    getProgress(user: AuthenticatedUser, query: z.infer<typeof progressQuerySchema>): Promise<import("@myplane/shared").ProgressSummary & {
+        byPlanningType: Record<string, {
+            total: number;
+            completed: number;
+            missed: number;
+            cancelled: number;
+            completionPercentage: number;
+        }>;
+        goalsSummary: {
+            total: number;
+            completed: number;
+        };
+    }>;
 }
 export {};

@@ -114,6 +114,8 @@ const en: AppMessages = {
 
   'settings.title': 'Profile, Preferences & Reminders',
   'settings.profileSection': 'Profile, Language & Timezone',
+  'settings.namePlaceholder': 'Enter your full name',
+  'settings.timezonePlaceholder': 'e.g. Africa/Addis_Ababa',
   'settings.planningTypesSection': 'Planning Type Preferences',
   'settings.planningTypesRule': 'At least one planning type must remain enabled. Disabling a type preserves its plans, activities, and history while hiding it from the main dashboard and pausing period reminders.',
   'settings.remindersSection': 'Reminder & Notification Channels',
@@ -269,6 +271,8 @@ const am: AppMessages = {
 
   'settings.title': 'መገለጫ፣ ምርጫዎች እና ማስታወሻዎች',
   'settings.profileSection': 'መገለጫ፣ ቋንቋ እና የሰዓት ሰቅ',
+  'settings.namePlaceholder': 'ሙሉ ስምዎን ያስገቡ',
+  'settings.timezonePlaceholder': 'ለምሳሌ Africa/Addis_Ababa',
   'settings.planningTypesSection': 'የእቅድ ዓይነት ምርጫዎች',
   'settings.planningTypesRule': 'ቢያንስ አንድ የእቅድ ዓይነት ንቁ መሆን አለበት። አንድን ዓይነት ማጥፋት ውሂቡን ሳያጠፋ ከዳሽቦርድ ይደብቃል።',
   'settings.remindersSection': 'የማስታወሻ እና የማሳወቂያ ቻናሎች',
