@@ -268,6 +268,9 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
               onChange={(e) => setLocaleInput(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
+              <option value="" disabled hidden>
+                {t('settings.languagePlaceholder')}
+              </option>
               {(localesQuery.data ?? [
                 { code: 'en', name: 'English', nativeName: 'English' },
                 { code: 'am', name: 'Amharic', nativeName: 'አማርኛ' },
