@@ -1,9 +1,13 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+
+  // Allow Next.js development resources from your LAN IP.
+  allowedDevOrigins: ["10.194.117.100"],
+
   turbopack: {
     rules: {
       "*.css": {
