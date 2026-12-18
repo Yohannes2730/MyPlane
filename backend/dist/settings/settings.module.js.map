@@ -1,1 +1,0 @@
-{"version":3,"file":"settings.module.js","sourceRoot":"","sources":["../../src/settings/settings.module.ts"],"names":[],"mappings":";;;;;;;;;AAAA,2CAAwC;AACxC,qGAAgG;AAChG,iEAA6D;AAC7D,+DAA2D;AAMpD,IAAM,cAAc,GAApB,MAAM,cAAc;CAAG,CAAA;AAAjB,wCAAc;yBAAd,cAAc;IAJ1B,IAAA,eAAM,EAAC;QACN,OAAO,EAAE,CAAC,gCAAc,EAAE,uDAAyB,CAAC;QACpD,WAAW,EAAE,CAAC,wCAAkB,CAAC;KAClC,CAAC;GACW,cAAc,CAAG"}
