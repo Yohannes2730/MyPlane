@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { Button, Card, Input, StatePanel } from '@/components/ui/primitives';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { api } from '@/lib/api/client';
+import { useI18n } from '@/providers/i18n-provider';
 
 export function AdminView() {
+  const { t } = useI18n();
   const { user } = useAuthUser();
   const queryClient = useQueryClient();
 
@@ -51,8 +53,10 @@ export function AdminView() {
         role: vars.role,
         banned: vars.banned,
       }),
+    onMutate: () => setErrMsg(null),
     onSuccess: invalidate,
-    onError: (err) => setErrMsg(err instanceof Error ? err.message : 'Failed'),
+    onError: (err) =>
+      setErrMsg(err instanceof Error ? err.message : t('common.error')),
   });
 
   const addLangMutation = useMutation({
@@ -62,6 +66,7 @@ export function AdminView() {
         name: langName.trim(),
         nativeName: langNative.trim(),
       }),
+    onMutate: () => setErrMsg(null),
     onSuccess: () => {
       setLangCode('');
       setLangName('');
@@ -69,14 +74,21 @@ export function AdminView() {
       setErrMsg(null);
       invalidate();
     },
-    onError: (err) => setErrMsg(err instanceof Error ? err.message : 'Failed'),
+    onError: (err) =>
+      setErrMsg(err instanceof Error ? err.message : t('common.error')),
   });
 
   const toggleLangMutation = useMutation({
     mutationFn: (vars: { code: string; enabled: boolean }) =>
       api.adminUpdateLanguage(vars.code, { enabled: vars.enabled }),
+    onMutate: () => setErrMsg(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setErrMsg(err instanceof Error ? err.message : t('common.error')),
   });
+
+  const adminQueries = [overviewQuery, usersQuery, languagesQuery];
+  const queryError = adminQueries.find((query) => query.error)?.error;
 
   if (!isAdmin) {
     return (
@@ -104,6 +116,20 @@ export function AdminView() {
       </div>
 
       {errMsg && <StatePanel variant="error" message={errMsg} />}
+
+      {adminQueries.some((query) => query.isLoading) && (
+        <StatePanel variant="loading" message={t('common.loading')} />
+      )}
+      {queryError && (
+        <StatePanel
+          variant="error"
+          message={
+            queryError instanceof Error
+              ? queryError.message
+              : t('common.error')
+          }
+        />
+      )}
 
       {overviewQuery.data && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -152,19 +178,22 @@ export function AdminView() {
           }}
         >
           <Input
-            placeholder="Code (e.g. fr)"
+            aria-label="Language code"
+            placeholder="e.g. fr"
             value={langCode}
             onChange={(e) => setLangCode(e.target.value)}
             required
           />
           <Input
-            placeholder="English Name"
+            aria-label="Language name in English"
+            placeholder="e.g. French"
             value={langName}
             onChange={(e) => setLangName(e.target.value)}
             required
           />
           <Input
-            placeholder="Native Name"
+            aria-label="Language native name"
+            placeholder="e.g. Français"
             value={langNative}
             onChange={(e) => setLangNative(e.target.value)}
             required
@@ -189,6 +218,7 @@ export function AdminView() {
                 <Button
                   size="sm"
                   variant={lang.enabled ? 'secondary' : 'outline'}
+                  disabled={toggleLangMutation.isPending}
                   onClick={() =>
                     toggleLangMutation.mutate({
                       code: lang.code,
@@ -237,6 +267,7 @@ export function AdminView() {
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={userMutation.isPending}
                           onClick={() =>
                             userMutation.mutate({
                               id: u.id,
@@ -254,6 +285,7 @@ export function AdminView() {
                         <Button
                           size="sm"
                           variant={u.banned ? 'secondary' : 'danger'}
+                          disabled={userMutation.isPending}
                           onClick={() =>
                             userMutation.mutate({
                               id: u.id,

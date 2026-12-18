@@ -80,20 +80,40 @@ export class ProgressService {
             ? { in: allowedTypes }
             : undefined;
 
-    const activities = await this.prisma.activity.findMany({
-      where: {
-        userId,
-        scheduledDate: { gte: dateFrom, lte: dateTo },
-        plan: {
+    const [activityGroups, goalGroups] = await Promise.all([
+      this.prisma.activity.groupBy({
+        by: ['status', 'planId'],
+        where: {
+          userId,
+          scheduledDate: { gte: dateFrom, lte: dateTo },
+          plan: {
+            ...(planningTypeFilter ? { planningType: planningTypeFilter } : {}),
+          },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.goal.groupBy({
+        by: ['completed'],
+        where: {
+          userId,
           ...(planningTypeFilter ? { planningType: planningTypeFilter } : {}),
         },
-      },
-      select: {
-        status: true,
-        plan: { select: { planningType: true } },
-      },
-    });
+        _count: { _all: true },
+      }),
+    ]);
 
+    const planIds = [...new Set(activityGroups.map((group) => group.planId))];
+    const plans = planIds.length
+      ? await this.prisma.plan.findMany({
+          where: { userId, id: { in: planIds } },
+          select: { id: true, planningType: true },
+        })
+      : [];
+    const planningTypeByPlan = new Map(
+      plans.map((plan) => [plan.id, plan.planningType]),
+    );
+
+    let total = 0;
     let pending = 0;
     let confirmed = 0;
     let inProgress = 0;
@@ -112,8 +132,16 @@ export class ProgressService {
       }
     > = {};
 
-    for (const act of activities) {
-      const pt = act.plan.planningType;
+    for (const activityGroup of activityGroups) {
+      const pt = planningTypeByPlan.get(activityGroup.planId);
+      if (!pt) {
+        throw new Error(
+          `Missing plan type for activity plan ${activityGroup.planId}`,
+        );
+      }
+
+      const count = activityGroup._count._all;
+      total += count;
       if (!byTypeMap[pt]) {
         byTypeMap[pt] = {
           total: 0,
@@ -123,29 +151,29 @@ export class ProgressService {
           completionPercentage: 0,
         };
       }
-      byTypeMap[pt].total++;
+      byTypeMap[pt].total += count;
 
-      switch (act.status) {
+      switch (activityGroup.status) {
         case ActivityStatus.PENDING:
-          pending++;
+          pending += count;
           break;
         case ActivityStatus.CONFIRMED:
-          confirmed++;
+          confirmed += count;
           break;
         case ActivityStatus.IN_PROGRESS:
-          inProgress++;
+          inProgress += count;
           break;
         case ActivityStatus.COMPLETED:
-          completed++;
-          byTypeMap[pt].completed++;
+          completed += count;
+          byTypeMap[pt].completed += count;
           break;
         case ActivityStatus.MISSED:
-          missed++;
-          byTypeMap[pt].missed++;
+          missed += count;
+          byTypeMap[pt].missed += count;
           break;
         case ActivityStatus.CANCELLED:
-          cancelled++;
-          byTypeMap[pt].cancelled++;
+          cancelled += count;
+          byTypeMap[pt].cancelled += count;
           break;
       }
     }
@@ -156,19 +184,19 @@ export class ProgressService {
         denom > 0 ? Math.round((entry.completed / denom) * 1000) / 10 : 0;
     }
 
-    const total = activities.length;
     // FR-060: Cancelled activities excluded from completion-percentage denominator
     const denominator = total - cancelled;
     const completionPercentage =
       denominator > 0 ? Math.round((completed / denominator) * 1000) / 10 : 0;
 
-    const goals = await this.prisma.goal.findMany({
-      where: {
-        userId,
-        ...(planningTypeFilter ? { planningType: planningTypeFilter } : {}),
+    const goalsSummary = goalGroups.reduce(
+      (summary, group) => {
+        summary.total += group._count._all;
+        if (group.completed) summary.completed += group._count._all;
+        return summary;
       },
-      select: { completed: true },
-    });
+      { total: 0, completed: 0 },
+    );
 
     return {
       dateFrom,
@@ -191,10 +219,7 @@ export class ProgressService {
       denominator,
       completionPercentage,
       byPlanningType: byTypeMap,
-      goalsSummary: {
-        total: goals.length,
-        completed: goals.filter((g) => g.completed).length,
-      },
+      goalsSummary,
     };
   }
 }

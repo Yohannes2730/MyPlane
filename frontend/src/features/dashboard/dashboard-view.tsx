@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, Check, Clock, Play, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   ActivityStatusBadge,
   PlanningTypeBadge,
@@ -22,6 +23,7 @@ import type { ActivityItem } from '@/types/myplane';
 export function DashboardView() {
   const { locale, t } = useI18n();
   const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['dashboard'],
@@ -38,6 +40,7 @@ export function DashboardView() {
       if (vars.type === 'complete-activity') return api.completeActivity(vars.id);
       return api.confirmPlan(vars.id);
     },
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['activities'] });
@@ -45,6 +48,8 @@ export function DashboardView() {
       void queryClient.invalidateQueries({ queryKey: ['progress'] });
       void queryClient.invalidateQueries({ queryKey: ['reminders'] });
     },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   if (isLoading) {
@@ -129,6 +134,8 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
+      {actionError && <StatePanel variant="error" message={actionError} />}
+
       {/* Header & Enabled Planning Types */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -261,6 +268,7 @@ export function DashboardView() {
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={actionMutation.isPending}
                     onClick={() =>
                       actionMutation.mutate({ type: 'confirm-plan', id: p.id })
                     }

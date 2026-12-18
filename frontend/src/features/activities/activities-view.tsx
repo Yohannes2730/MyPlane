@@ -37,6 +37,7 @@ export function ActivitiesView() {
   const [resDate, setResDate] = useState('');
   const [resStart, setResStart] = useState('');
   const [resEnd, setResEnd] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const activitiesQuery = useQuery({
     queryKey: ['activities', statusFilter, overdueOnly],
@@ -67,7 +68,10 @@ export function ActivitiesView() {
       if (vars.action === 'reopen') return api.reopenActivity(vars.id);
       return api.deleteActivity(vars.id);
     },
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const rescheduleMutation = useMutation({
@@ -102,6 +106,8 @@ export function ActivitiesView() {
           Go to Plans
         </Link>
       </div>
+
+      {actionError && <StatePanel variant="error" message={actionError} />}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
@@ -150,24 +156,44 @@ export function ActivitiesView() {
             }}
           >
             <Input
+              aria-label={t('activities.scheduledDate')}
               type="date"
+              placeholder="2026-12-18"
               value={resDate}
               onChange={(e) => setResDate(e.target.value)}
               required
             />
             <Input
+              aria-label={t('activities.startTime')}
               type="time"
+              placeholder="09:30"
               value={resStart}
               onChange={(e) => setResStart(e.target.value)}
             />
             <Input
+              aria-label={t('activities.endTime')}
               type="time"
+              placeholder="10:30"
               value={resEnd}
               onChange={(e) => setResEnd(e.target.value)}
             />
+            {rescheduleMutation.error && (
+              <div className="sm:col-span-3">
+                <StatePanel
+                  variant="error"
+                  message={
+                    rescheduleMutation.error instanceof Error
+                      ? rescheduleMutation.error.message
+                      : t('common.error')
+                  }
+                />
+              </div>
+            )}
             <div className="flex gap-2 sm:col-span-3">
               <Button type="submit" disabled={rescheduleMutation.isPending}>
-                Save New Schedule
+                {rescheduleMutation.isPending
+                  ? t('common.loading')
+                  : 'Save New Schedule'}
               </Button>
               <Button
                 type="button"
@@ -227,6 +253,7 @@ export function ActivitiesView() {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={actionMutation.isPending}
                       onClick={() =>
                         actionMutation.mutate({ action: 'confirm', id: act.id })
                       }
@@ -239,6 +266,7 @@ export function ActivitiesView() {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={actionMutation.isPending}
                       onClick={() =>
                         actionMutation.mutate({ action: 'start', id: act.id })
                       }
@@ -252,6 +280,7 @@ export function ActivitiesView() {
                       <Button
                         size="sm"
                         variant="secondary"
+                        disabled={actionMutation.isPending}
                         onClick={() =>
                           actionMutation.mutate({
                             action: 'complete',
@@ -264,6 +293,7 @@ export function ActivitiesView() {
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={actionMutation.isPending}
                         onClick={() => {
                           setRescheduleTarget(act);
                           setResDate(act.scheduledDate);
@@ -280,6 +310,7 @@ export function ActivitiesView() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        disabled={actionMutation.isPending}
                         onClick={() =>
                           actionMutation.mutate({ action: 'cancel', id: act.id })
                         }
@@ -293,6 +324,7 @@ export function ActivitiesView() {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={actionMutation.isPending}
                       onClick={() =>
                         actionMutation.mutate({ action: 'reopen', id: act.id })
                       }
@@ -304,6 +336,8 @@ export function ActivitiesView() {
                     size="sm"
                     variant="ghost"
                     className="text-rose-600"
+                    disabled={actionMutation.isPending}
+                    aria-label={`Delete activity ${act.title}`}
                     onClick={() =>
                       actionMutation.mutate({ action: 'delete', id: act.id })
                     }

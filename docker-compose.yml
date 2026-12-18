@@ -53,6 +53,8 @@ services:
     environment:
       NODE_ENV: production
       API_PORT: 3001
+      APP_URL: ${PUBLIC_APP_URL:-http://localhost:${NGINX_PORT:-8088}}
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:${WEB_PORT:-3000}},${PUBLIC_APP_URL:-http://localhost:${NGINX_PORT:-8088}}"
       DATABASE_URL: postgresql://${POSTGRES_USER:-myplane}:${POSTGRES_PASSWORD:-myplane_dev_password}@postgres:5432/${POSTGRES_DB:-myplane}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: 6379
@@ -97,8 +99,7 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8088}
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:8088}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
         NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
     container_name: myplane-web
     profiles: ["full"]
@@ -110,8 +111,6 @@ services:
       PORT: 3000
     depends_on:
       - api
-    ports:
-      - "${WEB_PORT:-3000}:3000"
     deploy:
       resources:
         limits:

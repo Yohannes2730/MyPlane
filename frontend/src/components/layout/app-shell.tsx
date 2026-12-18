@@ -34,6 +34,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, isLoading, isUnauthenticated, error, invalidateAll } =
     useAuthUser();
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
+  const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
   const mobileMenuOpen = openMenuPath === pathname;
 
   const { data: notifData } = useQuery({
@@ -50,19 +54,43 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [isUnauthenticated, router]);
 
   const handleLogout = async () => {
-    await authClient.signOut();
-    queryClient.clear();
-    router.replace('/login');
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    setLogoutError(null);
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        setLogoutError(result.error.message || t('common.error'));
+        return;
+      }
+      queryClient.clear();
+      router.replace('/login');
+    } catch (err) {
+      setLogoutError(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
   const handleCompleteOnboarding = async () => {
+    if (isCompletingOnboarding) return;
+    setIsCompletingOnboarding(true);
+    setOnboardingError(null);
     const detectedTz =
       Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    await api.updateProfile({
-      timezone: detectedTz,
-      onboardingCompleted: true,
-    });
-    invalidateAll();
+    try {
+      await api.updateProfile({
+        timezone: detectedTz,
+        onboardingCompleted: true,
+      });
+      invalidateAll();
+    } catch (err) {
+      setOnboardingError(
+        err instanceof Error ? err.message : t('common.error'),
+      );
+    } finally {
+      setIsCompletingOnboarding(false);
+    }
   };
 
   if (isLoading) {
@@ -209,11 +237,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Button
               variant="outline"
               size="sm"
+              disabled={isSigningOut}
               onClick={() => void handleLogout()}
               aria-label={t('nav.logout')}
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{t('nav.logout')}</span>
+              <span className="hidden sm:inline">
+                {isSigningOut ? t('common.loading') : t('nav.logout')}
+              </span>
             </Button>
           </div>
         </div>
@@ -244,6 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Main Content */}
         <main className="min-w-0 flex-1 space-y-6">
+          {logoutError && <StatePanel variant="error" message={logoutError} />}
           {!user.profile.onboardingCompleted && (
             <div className="flex flex-col justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 sm:flex-row sm:items-center dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100">
               <div>
@@ -260,9 +292,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button
                   size="sm"
                   variant="secondary"
+                  disabled={isCompletingOnboarding}
                   onClick={() => void handleCompleteOnboarding()}
                 >
-                  Use Browser Timezone
+                  {isCompletingOnboarding
+                    ? t('common.loading')
+                    : 'Use Browser Timezone'}
                 </Button>
                 <Link
                   href="/settings"
@@ -271,6 +306,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {t('nav.settings')}
                 </Link>
               </div>
+              {onboardingError && (
+                <div className="basis-full">
+                  <StatePanel variant="error" message={onboardingError} />
+                </div>
+              )}
             </div>
           )}
           {children}

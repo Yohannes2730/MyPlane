@@ -59,6 +59,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
   const [goalTitle, setGoalTitle] = useState('');
   const [goalParentId, setGoalParentId] = useState('');
   const [goalError, setGoalError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Reschedule state
   const [rescheduleTarget, setRescheduleTarget] = useState<ActivityItem | null>(
@@ -79,15 +80,21 @@ export function PlanDetailView({ planId }: { planId: string }) {
 
   const confirmPlanMutation = useMutation({
     mutationFn: () => api.confirmPlan(planId),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const deletePlanMutation = useMutation({
     mutationFn: () => api.deletePlan(planId),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       invalidate();
       router.replace('/plans');
     },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const createGoalMutation = useMutation({
@@ -112,7 +119,10 @@ export function PlanDetailView({ planId }: { planId: string }) {
   const toggleGoalMutation = useMutation({
     mutationFn: (g: { id: string; completed: boolean }) =>
       api.updateGoal(g.id, { completed: !g.completed }),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const createActivityMutation = useMutation({
@@ -158,7 +168,10 @@ export function PlanDetailView({ planId }: { planId: string }) {
       if (vars.action === 'reopen') return api.reopenActivity(vars.id);
       return api.deleteActivity(vars.id);
     },
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const rescheduleMutation = useMutation({
@@ -221,6 +234,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
             <Button
               variant="outline"
               size="sm"
+              disabled={confirmPlanMutation.isPending || deletePlanMutation.isPending}
               onClick={() => confirmPlanMutation.mutate()}
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -230,6 +244,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
           <Button
             variant="danger"
             size="sm"
+            disabled={confirmPlanMutation.isPending || deletePlanMutation.isPending}
             onClick={() => {
               if (window.confirm('Delete this plan and all its activities?')) {
                 deletePlanMutation.mutate();
@@ -241,6 +256,8 @@ export function PlanDetailView({ planId }: { planId: string }) {
           </Button>
         </div>
       </div>
+
+      {actionError && <StatePanel variant="error" message={actionError} />}
 
       <Card>
         <div className="flex flex-wrap items-center gap-2">
@@ -286,7 +303,8 @@ export function PlanDetailView({ planId }: { planId: string }) {
           }}
         >
           <Input
-            placeholder="Add a goal for this plan..."
+            aria-label="Goal title"
+            placeholder="e.g. Finish the project proposal"
             value={goalTitle}
             onChange={(e) => setGoalTitle(e.target.value)}
             required
@@ -306,7 +324,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
           </select>
           <Button type="submit" disabled={createGoalMutation.isPending}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Goal
+            {createGoalMutation.isPending ? t('common.loading') : 'Add Goal'}
           </Button>
         </form>
 
@@ -338,6 +356,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                 <Button
                   size="sm"
                   variant={g.completed ? 'outline' : 'secondary'}
+                  disabled={toggleGoalMutation.isPending}
                   onClick={() =>
                     toggleGoalMutation.mutate({
                       id: g.id,
@@ -397,6 +416,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
             <Input
               id="act-date"
               type="date"
+              placeholder="2026-12-18"
               value={actDate}
               onChange={(e) => setActDate(e.target.value)}
               required
@@ -413,6 +433,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
             <Input
               id="act-start"
               type="time"
+              placeholder="09:30"
               value={actStart}
               onChange={(e) => setActStart(e.target.value)}
             />
@@ -428,6 +449,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
             <Input
               id="act-end"
               type="time"
+              placeholder="10:30"
               value={actEnd}
               onChange={(e) => setActEnd(e.target.value)}
             />
@@ -519,7 +541,9 @@ export function PlanDetailView({ planId }: { planId: string }) {
               disabled={createActivityMutation.isPending}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('activities.createActivity')}
+              {createActivityMutation.isPending
+                ? t('common.loading')
+                : t('activities.createActivity')}
             </Button>
           </div>
         </form>
@@ -539,24 +563,44 @@ export function PlanDetailView({ planId }: { planId: string }) {
             }}
           >
             <Input
+              aria-label={t('activities.scheduledDate')}
               type="date"
+              placeholder="2026-12-18"
               value={resDate}
               onChange={(e) => setResDate(e.target.value)}
               required
             />
             <Input
+              aria-label={t('activities.startTime')}
               type="time"
+              placeholder="09:30"
               value={resStart}
               onChange={(e) => setResStart(e.target.value)}
             />
             <Input
+              aria-label={t('activities.endTime')}
               type="time"
+              placeholder="10:30"
               value={resEnd}
               onChange={(e) => setResEnd(e.target.value)}
             />
+            {rescheduleMutation.error && (
+              <div className="sm:col-span-3">
+                <StatePanel
+                  variant="error"
+                  message={
+                    rescheduleMutation.error instanceof Error
+                      ? rescheduleMutation.error.message
+                      : t('common.error')
+                  }
+                />
+              </div>
+            )}
             <div className="flex gap-2 sm:col-span-3">
               <Button type="submit" disabled={rescheduleMutation.isPending}>
-                Save New Schedule
+                {rescheduleMutation.isPending
+                  ? t('common.loading')
+                  : 'Save New Schedule'}
               </Button>
               <Button
                 type="button"
@@ -616,6 +660,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={activityActionMutation.isPending}
                       onClick={() =>
                         activityActionMutation.mutate({
                           action: 'confirm',
@@ -631,6 +676,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={activityActionMutation.isPending}
                       onClick={() =>
                         activityActionMutation.mutate({
                           action: 'start',
@@ -647,6 +693,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       <Button
                         size="sm"
                         variant="secondary"
+                        disabled={activityActionMutation.isPending}
                         onClick={() =>
                           activityActionMutation.mutate({
                             action: 'complete',
@@ -659,6 +706,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={activityActionMutation.isPending}
                         onClick={() => {
                           setRescheduleTarget(act);
                           setResDate(act.scheduledDate);
@@ -675,6 +723,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       <Button
                         size="sm"
                         variant="ghost"
+                        disabled={activityActionMutation.isPending}
                         onClick={() =>
                           activityActionMutation.mutate({
                             action: 'cancel',
@@ -691,6 +740,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={activityActionMutation.isPending}
                       onClick={() =>
                         activityActionMutation.mutate({
                           action: 'reopen',
@@ -705,6 +755,8 @@ export function PlanDetailView({ planId }: { planId: string }) {
                     size="sm"
                     variant="ghost"
                     className="text-rose-600"
+                    disabled={activityActionMutation.isPending}
+                    aria-label={`Delete activity ${act.title}`}
                     onClick={() =>
                       activityActionMutation.mutate({
                         action: 'delete',

@@ -17,9 +17,7 @@ import type {
   UserProfileResponse,
 } from '@/types/myplane';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
-  'http://localhost:3001';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') ?? '';
 
 export class ApiError extends Error {
   constructor(
@@ -46,7 +44,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   const text = await res.text();
-  const payload = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  let payload: Record<string, unknown> | null = null;
+  if (text) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        payload = parsed as Record<string, unknown>;
+      }
+    } catch {
+      if (res.ok) {
+        throw new Error('The server returned an invalid response.');
+      }
+    }
+  }
 
   if (!res.ok) {
     throw new ApiError(

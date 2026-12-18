@@ -23,7 +23,7 @@ MyPlane is a full-stack responsive web application and Progressive Web Applicati
 - `docs/` — Architecture, API, database, and deployment documentation
 
 ## Quick Start (Local Development)
-1. Copy `.env.example` to `.env` (and `backend/.env`, `frontend/.env.local`).
+1. Copy `.env.example` to `.env` and `backend/.env`. For `frontend/.env.local`, set `NEXT_PUBLIC_API_URL=http://localhost:3001` so the browser calls the local API directly.
 2. Start PostgreSQL & Redis (e.g., `docker compose up -d postgres` with local Redis on `6379`).
 3. Run migrations & seed:
    ```bash
@@ -42,7 +42,7 @@ MyPlane is a full-stack responsive web application and Progressive Web Applicati
 ```bash
 docker compose --profile full up -d --build
 ```
-Access the app through Nginx at `http://localhost:8088` (configurable via `NGINX_PORT`).
+Access the app through Nginx at `http://localhost:8088` (configurable via `NGINX_PORT`); the web container is intentionally internal so browser `/api` requests use the same-origin Nginx proxy. Set `PUBLIC_APP_URL` to the externally accessible web origin when deploying, so Better Auth trusts the correct browser origin.
 
 ## Verification Commands
 - Backend unit tests: `cd backend && npm test`

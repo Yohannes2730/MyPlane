@@ -20,6 +20,7 @@ export function GoalsView() {
   const [targetValue, setTargetValue] = useState('');
   const [unit, setUnit] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const goalsQuery = useQuery({
     queryKey: ['goals'],
@@ -58,12 +59,18 @@ export function GoalsView() {
   const toggleMutation = useMutation({
     mutationFn: (g: { id: string; completed: boolean }) =>
       api.updateGoal(g.id, { completed: !g.completed }),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.deleteGoal(id),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const parentCandidates =
@@ -79,6 +86,8 @@ export function GoalsView() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
         {t('goals.title')}
       </h1>
+
+      {actionError && <StatePanel variant="error" message={actionError} />}
 
       <Card>
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -142,6 +151,23 @@ export function GoalsView() {
             />
           </div>
 
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label
+              htmlFor="goal-description"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Description (Optional)
+            </label>
+            <textarea
+              id="goal-description"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g. Study for 45 minutes on weekday evenings."
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          </div>
+
           <div>
             <label
               htmlFor="goal-parent"
@@ -199,7 +225,9 @@ export function GoalsView() {
           <div className="sm:col-span-2 lg:col-span-3">
             <Button type="submit" disabled={createMutation.isPending}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('goals.createGoal')}
+              {createMutation.isPending
+                ? t('common.loading')
+                : t('goals.createGoal')}
             </Button>
           </div>
         </form>
@@ -255,6 +283,7 @@ export function GoalsView() {
                 <Button
                   size="sm"
                   variant={g.completed ? 'outline' : 'secondary'}
+                  disabled={toggleMutation.isPending}
                   onClick={() =>
                     toggleMutation.mutate({ id: g.id, completed: g.completed })
                   }
@@ -265,6 +294,8 @@ export function GoalsView() {
                   size="sm"
                   variant="ghost"
                   className="text-rose-600"
+                  disabled={deleteMutation.isPending}
+                  aria-label={`Delete goal ${g.title}`}
                   onClick={() => deleteMutation.mutate(g.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

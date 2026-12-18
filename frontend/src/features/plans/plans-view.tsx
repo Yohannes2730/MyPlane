@@ -38,6 +38,7 @@ export function PlansView() {
   const [prioritiesText, setPrioritiesText] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
   const plansQuery = useQuery({
@@ -80,19 +81,25 @@ export function PlansView() {
 
   const confirmMutation = useMutation({
     mutationFn: (id: string) => api.confirmPlan(id),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['plans'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.deletePlan(id),
+    onMutate: () => setActionError(null),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['plans'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['activities'] });
     },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const handleTypeSelect = (next: PlanningType) => {
@@ -113,6 +120,8 @@ export function PlansView() {
           {t('plans.createPlan')}
         </Button>
       </div>
+
+      {actionError && <StatePanel variant="error" message={actionError} />}
 
       {/* Filter Pills */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter plans by type">
@@ -188,6 +197,7 @@ export function PlansView() {
                 id="plan-period"
                 value={periodKey}
                 onChange={(e) => setPeriodKey(e.target.value)}
+                placeholder="e.g. 2026-12-18 or 2026-W51"
                 required
               />
             </div>
@@ -235,6 +245,7 @@ export function PlansView() {
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Reserve mornings for focused work."
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
@@ -334,7 +345,7 @@ export function PlansView() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={confirmMutation.isPending}
+                      disabled={confirmMutation.isPending || deleteMutation.isPending}
                       onClick={() => confirmMutation.mutate(plan.id)}
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -346,7 +357,7 @@ export function PlansView() {
                   size="sm"
                   variant="ghost"
                   className="text-rose-600 hover:bg-rose-50"
-                  disabled={deleteMutation.isPending}
+                  disabled={confirmMutation.isPending || deleteMutation.isPending}
                   onClick={() => {
                     if (
                       window.confirm(

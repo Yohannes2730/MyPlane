@@ -60,6 +60,10 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
     planningType: PlanningType;
     plans: PlanDetail[];
   } | null>(null);
+  const [preservedLoading, setPreservedLoading] = useState<PlanningType | null>(
+    null,
+  );
+  const [preservedError, setPreservedError] = useState<string | null>(null);
 
   const prefsQuery = useQuery({
     queryKey: ['planning-preferences'],
@@ -162,7 +166,14 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
       api.createCategory({ name: newCatName.trim(), color: newCatColor }),
     onSuccess: () => {
       setNewCatName('');
+      setStatusMsg({ type: 'success', text: t('common.saved') });
       void queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (err) => {
+      setStatusMsg({
+        type: 'error',
+        text: err instanceof Error ? err.message : t('common.error'),
+      });
     },
   });
 
@@ -170,6 +181,12 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
     mutationFn: (id: string) => api.deleteCategory(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (err) => {
+      setStatusMsg({
+        type: 'error',
+        text: err instanceof Error ? err.message : t('common.error'),
+      });
     },
   });
 
@@ -191,8 +208,18 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
   };
 
   const handleViewPreserved = async (type: PlanningType) => {
-    const res = await api.getPreservedTypeData(type);
-    setPreservedPreview({ planningType: res.planningType, plans: res.plans });
+    setPreservedLoading(type);
+    setPreservedError(null);
+    try {
+      const res = await api.getPreservedTypeData(type);
+      setPreservedPreview({ planningType: res.planningType, plans: res.plans });
+    } catch (err) {
+      setPreservedError(
+        err instanceof Error ? err.message : t('common.error'),
+      );
+    } finally {
+      setPreservedLoading(null);
+    }
   };
 
   return (
@@ -306,7 +333,9 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
 
           <div className="sm:col-span-3">
             <Button type="submit" disabled={profileMutation.isPending}>
-              {t('actions.save')}
+            {profileMutation.isPending
+              ? t('common.loading')
+              : t('actions.save')}
             </Button>
           </div>
         </form>
@@ -345,10 +374,13 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                     <Button
                       size="sm"
                       variant="ghost"
+                      disabled={preservedLoading !== null}
                       onClick={() => void handleViewPreserved(pref.planningType)}
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('actions.viewPreserved')}
+                      {preservedLoading === pref.planningType
+                        ? t('common.loading')
+                        : t('actions.viewPreserved')}
                     </Button>
                   )}
                   <Button
@@ -395,6 +427,11 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {preservedError && (
+              <div className="mt-4">
+                <StatePanel variant="error" message={preservedError} />
+              </div>
             )}
           </div>
         )}
@@ -492,6 +529,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   className="mt-1"
                   value={dailyMinutes}
                   onChange={(e) => setDailyMinutes(e.target.value)}
+                  placeholder="e.g. 10, 5, 1"
                 />
               </label>
             </div>
@@ -511,6 +549,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={weeklyPrepTime}
                     onChange={(e) => setWeeklyPrepTime(e.target.value)}
                   />
@@ -520,6 +559,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={weeklyStartTime}
                     onChange={(e) => setWeeklyStartTime(e.target.value)}
                   />
@@ -543,6 +583,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                     className="mt-1"
                     value={monthlyPrepDays}
                     onChange={(e) => setMonthlyPrepDays(e.target.value)}
+                    placeholder="e.g. 3, 1"
                   />
                 </label>
                 <label className="text-xs text-slate-600 dark:text-slate-400">
@@ -550,6 +591,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={monthlyPrepTime}
                     onChange={(e) => setMonthlyPrepTime(e.target.value)}
                   />
@@ -559,6 +601,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={monthlyStartTime}
                     onChange={(e) => setMonthlyStartTime(e.target.value)}
                   />
@@ -585,6 +628,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                     className="mt-1"
                     value={annualPrepMonths}
                     onChange={(e) => setAnnualPrepMonths(e.target.value)}
+                    placeholder="e.g. 2"
                   />
                 </label>
                 <label className="text-xs text-slate-600 dark:text-slate-400">
@@ -593,6 +637,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                     className="mt-1"
                     value={annualPrepDays}
                     onChange={(e) => setAnnualPrepDays(e.target.value)}
+                    placeholder="e.g. 7, 1"
                   />
                 </label>
                 <label className="text-xs text-slate-600 dark:text-slate-400">
@@ -600,6 +645,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={annualPrepTime}
                     onChange={(e) => setAnnualPrepTime(e.target.value)}
                   />
@@ -609,6 +655,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   <Input
                     type="time"
                     className="mt-1"
+                    placeholder="09:30"
                     value={annualStartTime}
                     onChange={(e) => setAnnualStartTime(e.target.value)}
                   />
@@ -618,7 +665,9 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
           </div>
 
           <Button type="submit" disabled={reminderMutation.isPending}>
-            Save Reminder Preferences
+            {reminderMutation.isPending
+              ? t('common.loading')
+              : 'Save Reminder Preferences'}
           </Button>
         </form>
       </Card>
@@ -638,6 +687,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
         >
           <Input
             className="max-w-xs"
+            aria-label="Category name"
             placeholder="Category name (e.g. Deep Work)"
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
@@ -652,7 +702,7 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
           />
           <Button type="submit" disabled={createCatMutation.isPending}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Category
+            {createCatMutation.isPending ? t('common.loading') : 'Add Category'}
           </Button>
         </form>
 

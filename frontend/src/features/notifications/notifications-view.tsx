@@ -16,6 +16,7 @@ export function NotificationsView() {
   const { user } = useAuthUser();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<'notifications' | 'reminders'>('notifications');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const tz = user?.profile.timezone ?? 'UTC';
 
@@ -40,18 +41,27 @@ export function NotificationsView() {
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => api.markNotificationRead(id),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const markAllMutation = useMutation({
     mutationFn: () => api.markAllNotificationsRead(),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   const actionMutation = useMutation({
     mutationFn: (vars: { id: string; action: 'CONFIRM' | 'MARK_COMPLETED' }) =>
       api.performNotificationAction(vars.id, vars.action),
+    onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   return (
@@ -81,6 +91,7 @@ export function NotificationsView() {
             <Button
               size="sm"
               variant="outline"
+              disabled={markAllMutation.isPending}
               onClick={() => markAllMutation.mutate()}
             >
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
@@ -89,6 +100,8 @@ export function NotificationsView() {
           )}
         </div>
       </div>
+
+      {actionError && <StatePanel variant="error" message={actionError} />}
 
       {tab === 'notifications' ? (
         notifQuery.isLoading ? (
@@ -182,6 +195,7 @@ export function NotificationsView() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        disabled={markReadMutation.isPending}
                         onClick={() => markReadMutation.mutate(n.id)}
                       >
                         {t('notifications.markRead')}
@@ -195,6 +209,15 @@ export function NotificationsView() {
         )
       ) : remindersQuery.isLoading ? (
         <StatePanel variant="loading" message={t('common.loading')} />
+      ) : remindersQuery.error ? (
+        <StatePanel
+          variant="error"
+          message={
+            remindersQuery.error instanceof Error
+              ? remindersQuery.error.message
+              : t('common.error')
+          }
+        />
       ) : !remindersQuery.data || remindersQuery.data.length === 0 ? (
         <StatePanel variant="empty" message="No reminder jobs found." />
       ) : (

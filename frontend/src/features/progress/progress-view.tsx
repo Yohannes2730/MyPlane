@@ -53,6 +53,7 @@ export function ProgressView() {
           <Input
             id="prog-from"
             type="date"
+            placeholder="2026-12-18"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
           />
@@ -67,6 +68,7 @@ export function ProgressView() {
           <Input
             id="prog-to"
             type="date"
+            placeholder="2026-12-31"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
           />

@@ -129,13 +129,14 @@ export class AuthService implements OnModuleInit {
       PlanningType.MONTHLY,
       PlanningType.ANNUAL,
     ];
-    for (const planningType of types) {
-      await this.prisma.planningTypePreference.upsert({
-        where: { userId_planningType: { userId, planningType } },
-        update: {},
-        create: { userId, planningType, enabled: true },
-      });
-    }
+    await this.prisma.planningTypePreference.createMany({
+      data: types.map((planningType) => ({
+        userId,
+        planningType,
+        enabled: true,
+      })),
+      skipDuplicates: true,
+    });
   }
 
   async getSessionFromRequest(request: {
@@ -160,6 +161,9 @@ export class AuthService implements OnModuleInit {
         emailVerified: true,
         banned: true,
         banExpires: true,
+        profile: {
+          select: { locale: true, timezone: true },
+        },
       },
     });
 
@@ -173,7 +177,8 @@ export class AuthService implements OnModuleInit {
       return null;
     }
 
-    const profile = await this.ensureUserDefaults(dbUser.id);
+    const profile =
+      dbUser.profile ?? (await this.ensureUserDefaults(dbUser.id));
 
     return {
       user: {

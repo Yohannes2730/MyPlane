@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -21,32 +21,34 @@ import { api } from '@/lib/api/client';
 import { authClient } from '@/lib/auth/auth-client';
 import { useI18n } from '@/providers/i18n-provider';
 
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-});
-
-const registerSchema = z.object({
-  name: z.string().trim().min(1),
-  email: z.string().email(),
-  password: z.string().min(8),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
-type RegisterValues = z.infer<typeof registerSchema>;
-type AuthValues = LoginValues | RegisterValues;
-
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { locale, t } = useI18n();
 
   const [serverError, setServerError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [registrationReady, setRegistrationReady] = useState(false);
+  const submissionInFlight = useRef(false);
 
-  const form = useForm<RegisterValues>({
-    resolver: zodResolver(
-      mode === 'register' ? registerSchema : loginSchema,
-    ) as never,
+  const authSchema = z
+    .object({
+      name: z.string().trim(),
+      email: z.string().trim().email(),
+      password: z.string().min(8).max(128),
+    })
+    .superRefine((values, ctx) => {
+      if (mode === 'register' && !values.name) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['name'],
+          message: t('auth.validation.nameRequired'),
+        });
+      }
+    });
+
+  const form = useForm<z.infer<typeof authSchema>>({
+    resolver: zodResolver(authSchema),
     defaultValues: {
       name: '',
       email: '',
@@ -54,17 +56,27 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     },
   });
 
-  const onSubmit = async (values: AuthValues) => {
+  useEffect(() => {
+    if (!successMessage || !registrationReady) return;
+
+    const timeoutId = window.setTimeout(() => {
+      queryClient.clear();
+      router.replace('/dashboard');
+    }, 2400);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [queryClient, registrationReady, router, successMessage]);
+
+  const onSubmit = async (values: z.infer<typeof authSchema>) => {
     setServerError(null);
+    setSuccessMessage(null);
 
     try {
       if (mode === 'register') {
-        const registerValues = values as RegisterValues;
-
         const res = await authClient.signUp.email({
-          name: registerValues.name.trim(),
-          email: registerValues.email.trim(),
-          password: registerValues.password,
+          name: values.name,
+          email: values.email,
+          password: values.password,
         });
 
         if (res.error) {
@@ -72,25 +84,29 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           return;
         }
 
+        setSuccessMessage(t('auth.registrationSuccess'));
+
         // Apply browser timezone and current UI locale after registration.
         const detectedTz =
           Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
-        try {
-          await api.updateProfile({
+        void api
+          .updateProfile({
             timezone: detectedTz,
             locale: locale || 'en',
             onboardingCompleted: true,
-          });
-        } catch {
-          // Non-fatal: users can update these settings later.
-        }
-      } else {
-        const loginValues = values as LoginValues;
+          })
+          .then(() => {
+            void queryClient.invalidateQueries({ queryKey: ['profile'] });
+          })
+          .catch(() => setServerError(t('auth.profileSetupWarning')));
 
+        setRegistrationReady(true);
+        return;
+      } else {
         const res = await authClient.signIn.email({
-          email: loginValues.email.trim(),
-          password: loginValues.password,
+          email: values.email,
+          password: values.password,
         });
 
         if (res.error) {
@@ -107,7 +123,21 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       setServerError(
         err instanceof Error ? err.message : t('common.error'),
       );
+    } finally {
+      submissionInFlight.current = false;
     }
+  };
+
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (submissionInFlight.current || successMessage) {
+      event.preventDefault();
+      return;
+    }
+
+    submissionInFlight.current = true;
+    void form.handleSubmit(onSubmit, () => {
+      submissionInFlight.current = false;
+    })(event);
   };
 
   return (
@@ -151,9 +181,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           </div>
         )}
 
+        {successMessage && (
+          <div className="mt-4">
+            <StatePanel variant="success" message={successMessage} />
+          </div>
+        )}
+
         <form
           method="post"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={handleFormSubmit}
           className="mt-5 space-y-4"
           noValidate
         >
@@ -170,11 +206,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                 id="auth-name"
                 type="text"
                 autoComplete="name"
+                placeholder={t('auth.namePlaceholder')}
+                required
+                aria-invalid={Boolean(form.formState.errors.name)}
+                aria-describedby={
+                  form.formState.errors.name ? 'auth-name-error' : undefined
+                }
                 {...form.register('name')}
               />
 
               {form.formState.errors.name && (
-                <p className="mt-1 text-xs text-rose-600">
+                <p id="auth-name-error" className="mt-1 text-xs text-rose-600">
                   {t('auth.validation.nameRequired')}
                 </p>
               )}
@@ -193,11 +235,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               id="auth-email"
               type="email"
               autoComplete="email"
+              placeholder={t('auth.emailPlaceholder')}
+              required
+              aria-invalid={Boolean(form.formState.errors.email)}
+              aria-describedby={
+                form.formState.errors.email ? 'auth-email-error' : undefined
+              }
               {...form.register('email')}
             />
 
             {form.formState.errors.email && (
-              <p className="mt-1 text-xs text-rose-600">
+              <p id="auth-email-error" className="mt-1 text-xs text-rose-600">
                 {t('auth.validation.emailInvalid')}
               </p>
             )}
@@ -219,12 +267,23 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                   ? 'new-password'
                   : 'current-password'
               }
+              placeholder={t('auth.passwordPlaceholder')}
+              required
+              maxLength={128}
+              aria-invalid={Boolean(form.formState.errors.password)}
+              aria-describedby={
+                form.formState.errors.password
+                  ? 'auth-password-error'
+                  : undefined
+              }
               {...form.register('password')}
             />
 
             {form.formState.errors.password && (
-              <p className="mt-1 text-xs text-rose-600">
-                {t('auth.validation.passwordMin')}
+              <p id="auth-password-error" className="mt-1 text-xs text-rose-600">
+                {form.formState.errors.password.type === 'too_big'
+                  ? t('auth.validation.passwordMax')
+                  : t('auth.validation.passwordMin')}
               </p>
             )}
           </div>
@@ -232,7 +291,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           <Button
             type="submit"
             className="w-full"
-            disabled={form.formState.isSubmitting}
+            disabled={form.formState.isSubmitting || Boolean(successMessage)}
           >
             {form.formState.isSubmitting
               ? t('common.loading')

@@ -222,28 +222,32 @@ class NotificationDeliveryService {
                     deliveredAt: result.status === 'DELIVERED' ? new Date() : null,
                 },
             });
-            return;
         }
-        try {
-            await this.prisma.notificationDelivery.create({
-                data: {
-                    userId: params.userId,
-                    notificationId: params.notificationId,
-                    reminderId: params.reminderId,
-                    channel: params.channel,
-                    dedupeKey: params.dedupeKey,
-                    status: result.status,
-                    error: result.error ?? null,
-                    deliveredAt: result.status === 'DELIVERED' ? new Date() : null,
-                },
-            });
-        }
-        catch (error) {
-            if (error instanceof client_1.Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2002') {
-                return; // Unique dedupeKey race already handled idempotently
+        else {
+            try {
+                await this.prisma.notificationDelivery.create({
+                    data: {
+                        userId: params.userId,
+                        notificationId: params.notificationId,
+                        reminderId: params.reminderId,
+                        channel: params.channel,
+                        dedupeKey: params.dedupeKey,
+                        status: result.status,
+                        error: result.error ?? null,
+                        deliveredAt: result.status === 'DELIVERED' ? new Date() : null,
+                    },
+                });
             }
-            throw error;
+            catch (error) {
+                if (error instanceof client_1.Prisma.PrismaClientKnownRequestError &&
+                    error.code === 'P2002') {
+                    return; // Unique dedupeKey race already handled idempotently
+                }
+                throw error;
+            }
+        }
+        if (result.status === 'FAILED') {
+            throw new Error(result.error ?? `${params.channel} notification delivery failed`);
         }
     }
 }
