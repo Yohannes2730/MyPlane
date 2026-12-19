@@ -30,6 +30,9 @@ export class AuthService implements OnModuleInit {
       this.config.get<string>('APP_URL') ?? 'http://localhost:3000';
     const corsOrigin = this.config.get<string>('CORS_ORIGIN') ?? appUrl;
     const isProd = this.config.get<string>('NODE_ENV') === 'production';
+    const useSecureCookies =
+      isProd &&
+      (appUrl.startsWith('https://') || baseURL.startsWith('https://'));
 
     const trustedOrigins = Array.from(
       new Set(
@@ -57,7 +60,7 @@ export class AuthService implements OnModuleInit {
         },
       },
       advanced: {
-        useSecureCookies: isProd,
+        useSecureCookies,
         defaultCookieAttributes: {
           httpOnly: true,
           sameSite: 'lax',
