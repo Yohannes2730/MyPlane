@@ -127,13 +127,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       submissionInFlight.current = false;
     }
   };
-
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (submissionInFlight.current || successMessage) {
       event.preventDefault();
       return;
     }
-
     submissionInFlight.current = true;
     void form.handleSubmit(onSubmit, () => {
       submissionInFlight.current = false;
@@ -186,7 +184,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             <StatePanel variant="success" message={successMessage} />
           </div>
         )}
-
         <form
           method="post"
           onSubmit={handleFormSubmit}
