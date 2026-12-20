@@ -39,7 +39,6 @@ export function LanguageSelector({
     }
     onChanged?.(nextLocale);
   };
-
   return (
     <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
       <Globe className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
