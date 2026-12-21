@@ -204,6 +204,8 @@ export interface DashboardResponse {
   timezone: string;
   enabledPlanningTypes: PlanningType[];
   unreadNotificationsCount: number;
+  overdueCount?: number;
+  upcomingRemindersCount?: number;
   todayActivities: ActivityItem[];
   upcomingActivities: ActivityItem[];
   overdueActivities: ActivityItem[];

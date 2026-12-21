@@ -176,6 +176,8 @@ export class RemindersService {
     const deadlineJobId = toBullJobId(
       `deadline__${activity.id}__${activity.deadlineAt.getTime()}`,
     );
+    // Ensure a retained completed/failed job with the same ID does not block re-scheduling
+    await this.safeRemoveJob(this.deadlinesQueue, deadlineJobId);
     await this.deadlinesQueue.add(
       'evaluate-activity-deadline',
       {
@@ -262,6 +264,7 @@ export class RemindersService {
           });
 
       const delay = Math.max(0, slot.scheduledFor.getTime() - Date.now());
+      await this.safeRemoveJob(this.remindersQueue, bullJobId);
       await this.remindersQueue.add(
         'send-reminder',
         { reminderId: reminder.id, userId: activity.userId },

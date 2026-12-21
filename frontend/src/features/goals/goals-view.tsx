@@ -1,13 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PlanningTypeBadge } from '@/components/shared/status-badge';
 import { Button, Card, Input, StatePanel } from '@/components/ui/primitives';
 import { api } from '@/lib/api/client';
 import { useI18n } from '@/providers/i18n-provider';
-import type { PlanningType } from '@/types/myplane';
+import type { GoalItem, PlanningType } from '@/types/myplane';
 
 export function GoalsView() {
   const { t } = useI18n();
@@ -21,6 +21,14 @@ export function GoalsView() {
   const [unit, setUnit] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // Edit state
+  const [editingGoal, setEditingGoal] = useState<GoalItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editCurrentValue, setEditCurrentValue] = useState('');
+  const [editTargetValue, setEditTargetValue] = useState('');
+  const [editUnit, setEditUnit] = useState('');
 
   const goalsQuery = useQuery({
     queryKey: ['goals'],
@@ -72,6 +80,34 @@ export function GoalsView() {
     onError: (err) =>
       setActionError(err instanceof Error ? err.message : t('common.error')),
   });
+
+  const updateMutation = useMutation({
+    mutationFn: () =>
+      api.updateGoal(editingGoal!.id, {
+        title: editTitle.trim(),
+        description: editDescription.trim() || null,
+        currentValue: editCurrentValue !== '' ? Number(editCurrentValue) : null,
+        targetValue: editTargetValue !== '' ? Number(editTargetValue) : null,
+        unit: editUnit.trim() || null,
+      }),
+    onMutate: () => setActionError(null),
+    onSuccess: () => {
+      setEditingGoal(null);
+      invalidate();
+    },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
+  });
+
+  const startEdit = (g: GoalItem) => {
+    setActionError(null);
+    setEditingGoal(g);
+    setEditTitle(g.title);
+    setEditDescription(g.description ?? '');
+    setEditCurrentValue(g.currentValue !== null ? String(g.currentValue) : '0');
+    setEditTargetValue(g.targetValue !== null ? String(g.targetValue) : '');
+    setEditUnit(g.unit ?? '');
+  };
 
   const parentCandidates =
     goalsQuery.data?.filter(
@@ -268,10 +304,100 @@ export function GoalsView() {
                     Parent: {g.parentGoal.title} ({g.parentGoal.planningType})
                   </p>
                 )}
-                {g.targetValue && (
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Target: {g.currentValue ?? 0} / {g.targetValue} {g.unit ?? ''}
-                  </p>
+                {g.targetValue && g.targetValue > 0 && (
+                  <div className="space-y-1 pt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Progress: {g.currentValue ?? 0} / {g.targetValue}{' '}
+                      {g.unit ?? ''} (
+                      {Math.min(
+                        100,
+                        Math.round(
+                          ((g.currentValue ?? 0) / g.targetValue) * 100,
+                        ),
+                      )}
+                      %)
+                    </p>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-sky-600 transition-all dark:bg-sky-400"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.max(
+                              0,
+                              ((g.currentValue ?? 0) / g.targetValue) * 100,
+                            ),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {editingGoal?.id === g.id && (
+                  <form
+                    className="mt-2 space-y-2 rounded-lg border border-sky-200 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/30"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!editTitle.trim()) return;
+                      updateMutation.mutate();
+                    }}
+                  >
+                    <Input
+                      aria-label="Edit goal title"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      required
+                    />
+                    <Input
+                      aria-label="Edit goal description"
+                      placeholder="Description"
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                    />
+                    <div className="grid grid-cols-3 gap-2">
+                      <Input
+                        aria-label="Current value"
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="Current"
+                        value={editCurrentValue}
+                        onChange={(e) => setEditCurrentValue(e.target.value)}
+                      />
+                      <Input
+                        aria-label="Target value"
+                        type="number"
+                        min="1"
+                        step="any"
+                        placeholder="Target"
+                        value={editTargetValue}
+                        onChange={(e) => setEditTargetValue(e.target.value)}
+                      />
+                      <Input
+                        aria-label="Unit"
+                        placeholder="Unit"
+                        value={editUnit}
+                        onChange={(e) => setEditUnit(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={updateMutation.isPending}
+                      >
+                        {t('actions.save')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingGoal(null)}
+                      >
+                        {t('actions.close')}
+                      </Button>
+                    </div>
+                  </form>
                 )}
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Linked activities: {g._count?.activities ?? 0} • Sub-goals:{' '}
@@ -279,17 +405,32 @@ export function GoalsView() {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Button
-                  size="sm"
-                  variant={g.completed ? 'outline' : 'secondary'}
-                  disabled={toggleMutation.isPending}
-                  onClick={() =>
-                    toggleMutation.mutate({ id: g.id, completed: g.completed })
-                  }
-                >
-                  {g.completed ? 'Reopen Goal' : 'Complete Goal'}
-                </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant={g.completed ? 'outline' : 'secondary'}
+                    disabled={toggleMutation.isPending}
+                    onClick={() =>
+                      toggleMutation.mutate({
+                        id: g.id,
+                        completed: g.completed,
+                      })
+                    }
+                  >
+                    {g.completed ? 'Reopen Goal' : 'Complete Goal'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={updateMutation.isPending}
+                    aria-label={`Edit goal ${g.title}`}
+                    onClick={() => startEdit(g)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Button>
+                </div>
                 <Button
                   size="sm"
                   variant="ghost"

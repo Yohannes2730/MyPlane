@@ -198,7 +198,10 @@ export function ActivitiesView() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setRescheduleTarget(null)}
+                onClick={() => {
+                  rescheduleMutation.reset();
+                  setRescheduleTarget(null);
+                }}
               >
                 {t('actions.close')}
               </Button>
@@ -295,6 +298,7 @@ export function ActivitiesView() {
                         variant="outline"
                         disabled={actionMutation.isPending}
                         onClick={() => {
+                          rescheduleMutation.reset();
                           setRescheduleTarget(act);
                           setResDate(act.scheduledDate);
                           setResStart(act.startTime ?? '');
@@ -320,7 +324,9 @@ export function ActivitiesView() {
                       </Button>
                     </>
                   )}
-                  {(act.status === 'COMPLETED' || act.status === 'CANCELLED') && (
+                  {(act.status === 'COMPLETED' ||
+                    act.status === 'CANCELLED' ||
+                    act.status === 'MISSED') && (
                     <Button
                       size="sm"
                       variant="outline"

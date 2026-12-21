@@ -60,12 +60,19 @@ export async function reconcileDueWork(
       status: ReminderStatus.PENDING,
       scheduledFor: { lte: now },
     },
-    select: { id: true, userId: true, dedupeKey: true, scheduledFor: true },
+    select: {
+      id: true,
+      userId: true,
+      dedupeKey: true,
+      scheduledFor: true,
+      bullJobId: true,
+    },
     take: 100,
   });
 
   for (const rem of dueReminders) {
-    const jobId = `rem__${rem.dedupeKey.replace(/:/g, '__')}__${rem.scheduledFor.getTime()}`;
+    // Reuse the canonical bullJobId assigned by the API to prevent duplicate jobs
+    const jobId = rem.bullJobId || `rem__${rem.dedupeKey.replace(/:/g, '__')}`;
     await remindersQueue.add(
       'send-reminder',
       { reminderId: rem.id, userId: rem.userId },

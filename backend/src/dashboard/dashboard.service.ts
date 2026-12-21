@@ -35,9 +35,11 @@ export class DashboardService {
       todayActivities,
       upcomingActivities,
       overdueActivities,
+      overdueCount,
       pendingConfirmationsActivities,
       pendingConfirmationsPlans,
       upcomingReminders,
+      upcomingRemindersCount,
       completedActivities,
       unreadNotificationsCount,
       progress,
@@ -89,6 +91,25 @@ export class DashboardService {
         include: activityInclude,
         orderBy: { deadlineAt: 'desc' },
         take: 15,
+      }),
+      this.prisma.activity.count({
+        where: {
+          userId,
+          plan: { planningType: { in: enabledTypes } },
+          OR: [
+            { status: ActivityStatus.MISSED },
+            {
+              status: {
+                in: [
+                  ActivityStatus.PENDING,
+                  ActivityStatus.CONFIRMED,
+                  ActivityStatus.IN_PROGRESS,
+                ],
+              },
+              deadlineAt: { lt: now },
+            },
+          ],
+        },
       }),
       this.prisma.activity.findMany({
         where: {
@@ -146,6 +167,14 @@ export class DashboardService {
         orderBy: { scheduledFor: 'asc' },
         take: 15,
       }),
+      this.prisma.reminder.count({
+        where: {
+          userId,
+          status: ReminderStatus.PENDING,
+          planningType: { in: enabledTypes },
+          scheduledFor: { gte: now },
+        },
+      }),
       this.prisma.activity.findMany({
         where: {
           userId,
@@ -167,6 +196,8 @@ export class DashboardService {
       timezone,
       enabledPlanningTypes: enabledTypes,
       unreadNotificationsCount,
+      overdueCount,
+      upcomingRemindersCount,
       todayActivities,
       upcomingActivities,
       overdueActivities,

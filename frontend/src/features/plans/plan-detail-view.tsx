@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, Check, Play, Plus, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Pencil, Play, Plus, Trash2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -61,6 +61,13 @@ export function PlanDetailView({ planId }: { planId: string }) {
   const [goalError, setGoalError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Edit plan state
+  const [editingPlan, setEditingPlan] = useState(false);
+  const [editPlanTitle, setEditPlanTitle] = useState('');
+  const [editPlanDesc, setEditPlanDesc] = useState('');
+  const [editPlanNotes, setEditPlanNotes] = useState('');
+  const [editPlanPriorities, setEditPlanPriorities] = useState('');
+
   // Reschedule state
   const [rescheduleTarget, setRescheduleTarget] = useState<ActivityItem | null>(
     null,
@@ -82,6 +89,26 @@ export function PlanDetailView({ planId }: { planId: string }) {
     mutationFn: () => api.confirmPlan(planId),
     onMutate: () => setActionError(null),
     onSuccess: invalidate,
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
+  });
+
+  const updatePlanMutation = useMutation({
+    mutationFn: () =>
+      api.updatePlan(planId, {
+        title: editPlanTitle.trim(),
+        description: editPlanDesc.trim() || null,
+        notes: editPlanNotes.trim() || null,
+        priorities: editPlanPriorities
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      }),
+    onMutate: () => setActionError(null),
+    onSuccess: () => {
+      setEditingPlan(false);
+      invalidate();
+    },
     onError: (err) =>
       setActionError(err instanceof Error ? err.message : t('common.error')),
   });
@@ -229,7 +256,22 @@ export function PlanDetailView({ planId }: { planId: string }) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Plans
         </Link>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={updatePlanMutation.isPending}
+            onClick={() => {
+              setEditPlanTitle(plan.title);
+              setEditPlanDesc(plan.description ?? '');
+              setEditPlanNotes(plan.notes ?? '');
+              setEditPlanPriorities((plan.priorities ?? []).join(', '));
+              setEditingPlan((v) => !v);
+            }}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Edit Plan
+          </Button>
           {!plan.confirmedAt && (
             <Button
               variant="outline"
@@ -283,6 +325,74 @@ export function PlanDetailView({ planId }: { planId: string }) {
             </p>
             <p className="mt-1 whitespace-pre-wrap">{plan.notes}</p>
           </div>
+        )}
+        {editingPlan && (
+          <form
+            className="mt-4 grid gap-3 rounded-lg border border-sky-200 bg-sky-50/50 p-4 sm:grid-cols-2 dark:border-sky-800 dark:bg-sky-950/30"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editPlanTitle.trim()) return;
+              updatePlanMutation.mutate();
+            }}
+          >
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Title
+              </label>
+              <Input
+                value={editPlanTitle}
+                onChange={(e) => setEditPlanTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Description
+              </label>
+              <Input
+                value={editPlanDesc}
+                onChange={(e) => setEditPlanDesc(e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('plans.priorities')}
+              </label>
+              <Input
+                value={editPlanPriorities}
+                onChange={(e) => setEditPlanPriorities(e.target.value)}
+                placeholder="Comma separated"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('plans.notes')}
+              </label>
+              <textarea
+                rows={2}
+                value={editPlanNotes}
+                onChange={(e) => setEditPlanNotes(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+            <div className="flex gap-2 sm:col-span-2">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={updatePlanMutation.isPending}
+              >
+                {t('actions.save')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditingPlan(false)}
+              >
+                {t('actions.close')}
+              </Button>
+            </div>
+          </form>
         )}
       </Card>
 
@@ -605,7 +715,10 @@ export function PlanDetailView({ planId }: { planId: string }) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setRescheduleTarget(null)}
+                onClick={() => {
+                  rescheduleMutation.reset();
+                  setRescheduleTarget(null);
+                }}
               >
                 {t('actions.close')}
               </Button>
@@ -708,6 +821,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                         variant="outline"
                         disabled={activityActionMutation.isPending}
                         onClick={() => {
+                          rescheduleMutation.reset();
                           setRescheduleTarget(act);
                           setResDate(act.scheduledDate);
                           setResStart(act.startTime ?? '');
@@ -736,7 +850,9 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       </Button>
                     </>
                   )}
-                  {(act.status === 'COMPLETED' || act.status === 'CANCELLED') && (
+                  {(act.status === 'COMPLETED' ||
+                    act.status === 'CANCELLED' ||
+                    act.status === 'MISSED') && (
                     <Button
                       size="sm"
                       variant="outline"

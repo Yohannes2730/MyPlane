@@ -44,13 +44,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   const text = await res.text();
-  let payload: Record<string, unknown> | null = null;
+  let payload: unknown = null;
   if (text) {
     try {
-      const parsed: unknown = JSON.parse(text);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        payload = parsed as Record<string, unknown>;
-      }
+      payload = JSON.parse(text) as unknown;
     } catch {
       if (res.ok) {
         throw new Error('The server returned an invalid response.');
@@ -59,13 +56,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
+    const errObj =
+      payload && typeof payload === 'object' && !Array.isArray(payload)
+        ? (payload as Record<string, unknown>)
+        : null;
     throw new ApiError(
       res.status,
-      typeof payload?.code === 'string' ? payload.code : `HTTP_${res.status}`,
-      typeof payload?.message === 'string'
-        ? payload.message
+      typeof errObj?.code === 'string' ? errObj.code : `HTTP_${res.status}`,
+      typeof errObj?.message === 'string'
+        ? errObj.message
         : `Request failed (${res.status})`,
-      payload?.details,
+      errObj?.details,
     );
   }
 

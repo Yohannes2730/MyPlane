@@ -14,6 +14,9 @@ RUN npx --prefix backend tsc -p packages/shared/tsconfig.json \
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app/backend
 ENV NODE_ENV=production
+RUN apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/packages/shared /app/packages/shared
 COPY --from=builder /app/backend/node_modules ./node_modules

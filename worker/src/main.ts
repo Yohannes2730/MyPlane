@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { BULLMQ_QUEUES } from '@myplane/shared';
 import { PrismaClient } from '@prisma/client';
 import { Queue, Worker } from 'bullmq';
@@ -57,12 +58,24 @@ async function bootstrap() {
     );
   });
 
+  const heartbeatPath = '/tmp/worker-heartbeat';
+  const touchHeartbeat = () => {
+    try {
+      fs.writeFileSync(heartbeatPath, String(Date.now()));
+    } catch {
+      // ignore non-fatal heartbeat write issues
+    }
+  };
+
   // Initial reconciliation + periodic sweep
   await reconcileDueWork(prisma, remindersQueue, deadlinesQueue);
+  touchHeartbeat();
   const timer = setInterval(() => {
-    void reconcileDueWork(prisma, remindersQueue, deadlinesQueue).catch((err) => {
-      console.error('[Worker] Reconciliation error:', err);
-    });
+    void reconcileDueWork(prisma, remindersQueue, deadlinesQueue)
+      .then(() => touchHeartbeat())
+      .catch((err) => {
+        console.error('[Worker] Reconciliation error:', err);
+      });
   }, RECONCILE_INTERVAL_MS);
 
   console.log('[Worker] MyPlane BullMQ worker started and listening');

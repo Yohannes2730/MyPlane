@@ -207,11 +207,17 @@ export function DashboardView() {
             {t('dashboard.overdueActivities')}
           </p>
           <p className="mt-1 text-2xl font-bold text-rose-700 dark:text-rose-400">
-            {formatNumberLocale(data.overdueActivities.length, locale)}
+            {formatNumberLocale(
+              data.overdueCount ?? data.overdueActivities.length,
+              locale,
+            )}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {formatNumberLocale(data.upcomingReminders.length, locale)} pending
-            reminders
+            {formatNumberLocale(
+              data.upcomingRemindersCount ?? data.upcomingReminders.length,
+              locale,
+            )}{' '}
+            pending reminders
           </p>
         </Card>
       </div>

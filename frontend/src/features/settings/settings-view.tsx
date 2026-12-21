@@ -399,6 +399,12 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
           </div>
         )}
 
+        {preservedError && (
+          <div className="mt-4">
+            <StatePanel variant="error" message={preservedError} />
+          </div>
+        )}
+
         {preservedPreview && (
           <div className="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
             <div className="flex items-center justify-between">
@@ -427,11 +433,6 @@ function SettingsContent({ user }: { user: UserProfileResponse }) {
                   </li>
                 ))}
               </ul>
-            )}
-            {preservedError && (
-              <div className="mt-4">
-                <StatePanel variant="error" message={preservedError} />
-              </div>
             )}
           </div>
         )}

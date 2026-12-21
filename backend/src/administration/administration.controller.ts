@@ -21,6 +21,10 @@ const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+const auditEventsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+
 const updateUserSchema = z.object({
   role: z.enum(['user', 'admin']).optional(),
   banned: z.boolean().optional(),
@@ -91,7 +95,10 @@ export class AdministrationController {
   }
 
   @Get('audit-events')
-  async auditEvents(@Query('limit') limit?: string) {
-    return this.service.listAuditEvents(limit ? Number(limit) : 50);
+  async auditEvents(
+    @Query(new ZodValidationPipe(auditEventsQuerySchema))
+    query: z.infer<typeof auditEventsQuerySchema>,
+  ) {
+    return this.service.listAuditEvents(query.limit);
   }
 }

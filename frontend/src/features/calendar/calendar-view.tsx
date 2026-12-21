@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityStatusBadge,
   PlanningTypeBadge,
@@ -18,21 +18,49 @@ type ViewMode = 'daily' | 'weekly' | 'monthly' | 'annual';
 
 function shiftDate(dateStr: string, view: ViewMode, delta: number): string {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  if (view === 'daily') dt.setUTCDate(dt.getUTCDate() + delta);
-  if (view === 'weekly') dt.setUTCDate(dt.getUTCDate() + delta * 7);
-  if (view === 'monthly') dt.setUTCMonth(dt.getUTCMonth() + delta);
-  if (view === 'annual') dt.setUTCFullYear(dt.getUTCFullYear() + delta);
-  return dt.toISOString().slice(0, 10);
+  if (view === 'daily') {
+    const dt = new Date(Date.UTC(y, m - 1, d + delta));
+    return dt.toISOString().slice(0, 10);
+  }
+  if (view === 'weekly') {
+    const dt = new Date(Date.UTC(y, m - 1, d + delta * 7));
+    return dt.toISOString().slice(0, 10);
+  }
+  if (view === 'monthly') {
+    // Move to the 1st before shifting month to avoid Jan 31 -> Mar 3 overflow
+    const targetMonthDate = new Date(Date.UTC(y, m - 1 + delta, 1));
+    const lastDay = new Date(
+      Date.UTC(
+        targetMonthDate.getUTCFullYear(),
+        targetMonthDate.getUTCMonth() + 1,
+        0,
+      ),
+    ).getUTCDate();
+    targetMonthDate.setUTCDate(Math.min(d, lastDay));
+    return targetMonthDate.toISOString().slice(0, 10);
+  }
+  // annual: clamp Feb 29 -> Feb 28 on non-leap years
+  const targetYear = y + delta;
+  const lastDay = new Date(Date.UTC(targetYear, m, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, m - 1, Math.min(d, lastDay)))
+    .toISOString()
+    .slice(0, 10);
 }
 
 export function CalendarView() {
   const { locale, t } = useI18n();
   const { user } = useAuthUser();
   const [view, setView] = useState<ViewMode>('weekly');
+  const [userNavigated, setUserNavigated] = useState(false);
   const [anchorDate, setAnchorDate] = useState(() =>
     getDefaultPeriodKey('DAILY', user?.profile.timezone ?? 'UTC'),
   );
+
+  useEffect(() => {
+    if (!userNavigated && user?.profile.timezone) {
+      setAnchorDate(getDefaultPeriodKey('DAILY', user.profile.timezone));
+    }
+  }, [user?.profile.timezone, userNavigated]);
 
   const calQuery = useQuery({
     queryKey: ['calendar', view, anchorDate],
@@ -65,18 +93,22 @@ export function CalendarView() {
             size="sm"
             variant="outline"
             aria-label="Previous period"
-            onClick={() => setAnchorDate((d) => shiftDate(d, view, -1))}
+            onClick={() => {
+              setUserNavigated(true);
+              setAnchorDate((d) => shiftDate(d, view, -1));
+            }}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
+            onClick={() => {
+              setUserNavigated(true);
               setAnchorDate(
                 getDefaultPeriodKey('DAILY', user?.profile.timezone ?? 'UTC'),
-              )
-            }
+              );
+            }}
           >
             Today
           </Button>
@@ -84,7 +116,10 @@ export function CalendarView() {
             size="sm"
             variant="outline"
             aria-label="Next period"
-            onClick={() => setAnchorDate((d) => shiftDate(d, view, 1))}
+            onClick={() => {
+              setUserNavigated(true);
+              setAnchorDate((d) => shiftDate(d, view, 1));
+            }}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

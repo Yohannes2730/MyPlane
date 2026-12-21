@@ -28,17 +28,68 @@ const actionBodySchema = z.object({
   action: z.enum(['CONFIRM', 'MARK_COMPLETED']),
 });
 
+function decodeBase64UrlBytes(value: string): Buffer | null {
+  if (!/^[A-Za-z0-9\-_]+={0,2}$/.test(value)) {
+    return null;
+  }
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(
+    normalized.length + ((4 - (normalized.length % 4)) % 4),
+    '=',
+  );
+  try {
+    return Buffer.from(padded, 'base64');
+  } catch {
+    return null;
+  }
+}
+
+const pushEndpointSchema = z
+  .string()
+  .url()
+  .max(2048)
+  .refine(
+    (url) => {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === 'https:') return true;
+        if (
+          parsed.protocol === 'http:' &&
+          (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+        ) {
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Push endpoint must use HTTPS (or localhost for development)' },
+  );
+
 const subscribePushSchema = z.object({
-  endpoint: z.string().url().max(2048),
+  endpoint: pushEndpointSchema,
   keys: z.object({
-    p256dh: z.string().min(1),
-    auth: z.string().min(1),
+    p256dh: z.string().min(1).refine(
+      (v) => {
+        const buf = decodeBase64UrlBytes(v);
+        return buf !== null && buf.length === 65;
+      },
+      { message: 'Invalid p256dh key: must decode to 65 bytes' },
+    ),
+    auth: z.string().min(1).refine(
+      (v) => {
+        const buf = decodeBase64UrlBytes(v);
+        return buf !== null && buf.length === 16;
+      },
+      { message: 'Invalid auth key: must decode to 16 bytes' },
+    ),
   }),
   userAgent: z.string().max(512).optional(),
 });
 
 const unsubscribePushSchema = z.object({
-  endpoint: z.string().url().max(2048),
+  endpoint: pushEndpointSchema,
 });
 
 @Controller()

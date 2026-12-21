@@ -14,15 +14,24 @@ export class NotificationDeliveryService {
     private readonly env: WorkerEnv,
   ) {
     if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+      const subject =
+        env.VAPID_SUBJECT &&
+        env.VAPID_SUBJECT !== 'mailto:' &&
+        (env.VAPID_SUBJECT.startsWith('mailto:') ||
+          env.VAPID_SUBJECT.startsWith('https://'))
+          ? env.VAPID_SUBJECT
+          : 'mailto:admin@myplane.local';
       webpush.setVapidDetails(
-        env.VAPID_SUBJECT,
+        subject,
         env.VAPID_PUBLIC_KEY,
         env.VAPID_PRIVATE_KEY,
       );
       this.pushEnabled = true;
     }
 
-    if (env.SMTP_HOST) {
+    const smtpReady =
+      Boolean(env.SMTP_HOST) && (!env.SMTP_USER || Boolean(env.SMTP_PASS));
+    if (smtpReady) {
       this.transporter = nodemailer.createTransport({
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
@@ -100,96 +109,125 @@ export class NotificationDeliveryService {
       });
     }
 
-    // 2. IN_APP delivery (FR-043: always shown if enabled, or fallback when push is unavailable)
-    const inAppDedupe = `${input.baseDedupeKey}:IN_APP`;
-    await this.recordDeliveryOnce({
-      userId: user.id,
-      notificationId: notification.id,
-      reminderId: input.reminderId ?? null,
-      channel: NotificationChannel.IN_APP,
-      dedupeKey: inAppDedupe,
-      execute: async () => ({ status: 'DELIVERED' }),
-    });
-
-    // 3. PUSH delivery (FR-043: never report push as delivered when unavailable or permission denied)
-    if (
+    const pushAvailable = Boolean(
       user.profile?.pushNotifications &&
-      this.pushEnabled &&
-      user.pushSubscriptions.length > 0
+        this.pushEnabled &&
+        user.pushSubscriptions.length > 0,
+    );
+    const emailAvailable = Boolean(
+      user.profile?.emailNotifications && this.transporter && user.email,
+    );
+
+    const channelErrors: string[] = [];
+
+    // 2. IN_APP delivery (FR-043: shown if enabled, or fallback when push/email is unavailable)
+    if (
+      user.profile?.inAppNotifications !== false ||
+      (!pushAvailable && !emailAvailable)
     ) {
-      const pushDedupe = `${input.baseDedupeKey}:PUSH`;
+      const inAppDedupe = `${input.baseDedupeKey}:IN_APP`;
       await this.recordDeliveryOnce({
         userId: user.id,
         notificationId: notification.id,
         reminderId: input.reminderId ?? null,
-        channel: NotificationChannel.PUSH,
-        dedupeKey: pushDedupe,
-        execute: async () => {
-          const payload = JSON.stringify({
-            title: titleRes.text,
-            body: bodyRes.text,
-            notificationId: notification.id,
-            url: input.actions[0]?.targetUrl ?? '/notifications',
-            actions: input.actions,
-          });
-
-          let deliveredCount = 0;
-          let lastError: string | undefined;
-
-          for (const sub of user.pushSubscriptions) {
-            try {
-              await webpush.sendNotification(
-                {
-                  endpoint: sub.endpoint,
-                  keys: { p256dh: sub.p256dh, auth: sub.auth },
-                },
-                payload,
-              );
-              deliveredCount++;
-            } catch (err: unknown) {
-              const statusCode =
-                typeof err === 'object' && err !== null && 'statusCode' in err
-                  ? Number((err as { statusCode: number }).statusCode)
-                  : undefined;
-              if (statusCode === 404 || statusCode === 410) {
-                await this.prisma.pushSubscription.deleteMany({
-                  where: { id: sub.id },
-                });
-              }
-              lastError = err instanceof Error ? err.message : String(err);
-            }
-          }
-
-          if (deliveredCount > 0) {
-            return { status: 'DELIVERED' };
-          }
-          return {
-            status: 'FAILED',
-            error: lastError ?? 'No active push subscription succeeded',
-          };
-        },
+        channel: NotificationChannel.IN_APP,
+        dedupeKey: inAppDedupe,
+        execute: async () => ({ status: 'DELIVERED' }),
       });
     }
 
+    // 3. PUSH delivery (FR-043: never report push as delivered when unavailable or permission denied)
+    if (pushAvailable) {
+      const pushDedupe = `${input.baseDedupeKey}:PUSH`;
+      try {
+        await this.recordDeliveryOnce({
+          userId: user.id,
+          notificationId: notification.id,
+          reminderId: input.reminderId ?? null,
+          channel: NotificationChannel.PUSH,
+          dedupeKey: pushDedupe,
+          execute: async () => {
+            const payload = JSON.stringify({
+              title: titleRes.text,
+              body: bodyRes.text,
+              notificationId: notification.id,
+              url: input.actions[0]?.targetUrl ?? '/notifications',
+              actions: input.actions,
+            });
+
+            let deliveredCount = 0;
+            let lastError: string | undefined;
+
+            for (const sub of user.pushSubscriptions) {
+              try {
+                await webpush.sendNotification(
+                  {
+                    endpoint: sub.endpoint,
+                    keys: { p256dh: sub.p256dh, auth: sub.auth },
+                  },
+                  payload,
+                );
+                deliveredCount++;
+              } catch (err: unknown) {
+                const statusCode =
+                  typeof err === 'object' && err !== null && 'statusCode' in err
+                    ? Number((err as { statusCode: number }).statusCode)
+                    : undefined;
+                const msg = err instanceof Error ? err.message : String(err);
+                const isInvalidKey =
+                  /p256dh|auth.*bytes|invalid.*endpoint|must be a valid/i.test(
+                    msg,
+                  );
+                if (statusCode === 404 || statusCode === 410 || isInvalidKey) {
+                  await this.prisma.pushSubscription.deleteMany({
+                    where: { id: sub.id },
+                  });
+                }
+                lastError = msg;
+              }
+            }
+
+            if (deliveredCount > 0) {
+              return { status: 'DELIVERED' };
+            }
+            return {
+              status: 'FAILED',
+              error: lastError ?? 'No active push subscription succeeded',
+            };
+          },
+        });
+      } catch (err) {
+        channelErrors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
+
     // 4. Optional EMAIL delivery (FR-041 & Section 4)
-    if (user.profile?.emailNotifications && this.transporter && user.email) {
+    if (emailAvailable) {
       const emailDedupe = `${input.baseDedupeKey}:EMAIL`;
-      await this.recordDeliveryOnce({
-        userId: user.id,
-        notificationId: notification.id,
-        reminderId: input.reminderId ?? null,
-        channel: NotificationChannel.EMAIL,
-        dedupeKey: emailDedupe,
-        execute: async () => {
-          await this.transporter!.sendMail({
-            from: this.env.SMTP_FROM,
-            to: user.email,
-            subject: titleRes.text,
-            text: `${bodyRes.text}\n\nOpen MyPlane: ${this.env.APP_URL}/notifications`,
-          });
-          return { status: 'DELIVERED' };
-        },
-      });
+      try {
+        await this.recordDeliveryOnce({
+          userId: user.id,
+          notificationId: notification.id,
+          reminderId: input.reminderId ?? null,
+          channel: NotificationChannel.EMAIL,
+          dedupeKey: emailDedupe,
+          execute: async () => {
+            await this.transporter!.sendMail({
+              from: this.env.SMTP_FROM,
+              to: user.email,
+              subject: titleRes.text,
+              text: `${bodyRes.text}\n\nOpen MyPlane: ${this.env.APP_URL}/notifications`,
+            });
+            return { status: 'DELIVERED' };
+          },
+        });
+      } catch (err) {
+        channelErrors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    if (channelErrors.length > 0) {
+      throw new Error(channelErrors.join('; '));
     }
   }
 
