@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityStatusBadge,
   PlanningTypeBadge,
@@ -18,17 +19,21 @@ type ViewMode = 'daily' | 'weekly' | 'monthly' | 'annual';
 
 function shiftDate(dateStr: string, view: ViewMode, delta: number): string {
   const [y, m, d] = dateStr.split('-').map(Number);
+
   if (view === 'daily') {
     const dt = new Date(Date.UTC(y, m - 1, d + delta));
     return dt.toISOString().slice(0, 10);
   }
+
   if (view === 'weekly') {
     const dt = new Date(Date.UTC(y, m - 1, d + delta * 7));
     return dt.toISOString().slice(0, 10);
   }
+
   if (view === 'monthly') {
     // Move to the 1st before shifting month to avoid Jan 31 -> Mar 3 overflow
     const targetMonthDate = new Date(Date.UTC(y, m - 1 + delta, 1));
+
     const lastDay = new Date(
       Date.UTC(
         targetMonthDate.getUTCFullYear(),
@@ -36,12 +41,15 @@ function shiftDate(dateStr: string, view: ViewMode, delta: number): string {
         0,
       ),
     ).getUTCDate();
+
     targetMonthDate.setUTCDate(Math.min(d, lastDay));
     return targetMonthDate.toISOString().slice(0, 10);
   }
-  // annual: clamp Feb 29 -> Feb 28 on non-leap years
+
+  // Annual: clamp Feb 29 -> Feb 28 on non-leap years
   const targetYear = y + delta;
   const lastDay = new Date(Date.UTC(targetYear, m, 0)).getUTCDate();
+
   return new Date(Date.UTC(targetYear, m - 1, Math.min(d, lastDay)))
     .toISOString()
     .slice(0, 10);
@@ -50,21 +58,21 @@ function shiftDate(dateStr: string, view: ViewMode, delta: number): string {
 export function CalendarView() {
   const { locale, t } = useI18n();
   const { user } = useAuthUser();
-  const [view, setView] = useState<ViewMode>('weekly');
-  const [userNavigated, setUserNavigated] = useState(false);
-  const [anchorDate, setAnchorDate] = useState(() =>
-    getDefaultPeriodKey('DAILY', user?.profile.timezone ?? 'UTC'),
-  );
 
-  useEffect(() => {
-    if (!userNavigated && user?.profile.timezone) {
-      setAnchorDate(getDefaultPeriodKey('DAILY', user.profile.timezone));
-    }
-  }, [user?.profile.timezone, userNavigated]);
+  const [view, setView] = useState<ViewMode>('weekly');
+  const [anchorDate, setAnchorDate] = useState<string | null>(null);
+
+  const timezone = user?.profile.timezone;
+
+  // Derive the default calendar date from the authenticated user's timezone.
+  // A manually selected date takes precedence over the default.
+  const calendarAnchorDate =
+    anchorDate ?? getDefaultPeriodKey('DAILY', timezone ?? 'UTC');
 
   const calQuery = useQuery({
-    queryKey: ['calendar', view, anchorDate],
-    queryFn: () => api.getCalendar(view, anchorDate),
+    queryKey: ['calendar', view, calendarAnchorDate],
+    queryFn: () => api.getCalendar(view, calendarAnchorDate),
+    enabled: Boolean(timezone),
   });
 
   return (
@@ -73,7 +81,12 @@ export function CalendarView() {
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           {t('calendar.title')}
         </h1>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Calendar view mode">
+
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label="Calendar view mode"
+        >
           {(['daily', 'weekly', 'monthly', 'annual'] as const).map((mode) => (
             <Button
               key={mode}
@@ -94,45 +107,44 @@ export function CalendarView() {
             variant="outline"
             aria-label="Previous period"
             onClick={() => {
-              setUserNavigated(true);
-              setAnchorDate((d) => shiftDate(d, view, -1));
+              setAnchorDate(shiftDate(calendarAnchorDate, view, -1));
             }}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
+
           <Button
             size="sm"
             variant="outline"
             onClick={() => {
-              setUserNavigated(true);
-              setAnchorDate(
-                getDefaultPeriodKey('DAILY', user?.profile.timezone ?? 'UTC'),
-              );
+              setAnchorDate(null);
             }}
           >
             Today
           </Button>
+
           <Button
             size="sm"
             variant="outline"
             aria-label="Next period"
             onClick={() => {
-              setUserNavigated(true);
-              setAnchorDate((d) => shiftDate(d, view, 1));
+              setAnchorDate(shiftDate(calendarAnchorDate, view, 1));
             }}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
+
         {calQuery.data && (
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
             {formatLocalDateString(calQuery.data.dateFrom, locale)} –{' '}
-            {formatLocalDateString(calQuery.data.dateTo, locale)} ({calQuery.data.timezone})
+            {formatLocalDateString(calQuery.data.dateTo, locale)} (
+            {calQuery.data.timezone})
           </p>
         )}
       </Card>
 
-      {calQuery.isLoading ? (
+      {!timezone || calQuery.isLoading ? (
         <StatePanel variant="loading" message={t('common.loading')} />
       ) : calQuery.error || !calQuery.data ? (
         <StatePanel
@@ -149,6 +161,7 @@ export function CalendarView() {
             <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
               Plans in Period ({calQuery.data.plans.length})
             </h2>
+
             {calQuery.data.plans.length === 0 ? (
               <StatePanel
                 variant="empty"
@@ -168,6 +181,7 @@ export function CalendarView() {
                           {p.periodKey}
                         </span>
                       </div>
+
                       <Link
                         href={`/plans/${p.id}`}
                         className="mt-1 block truncate font-semibold text-slate-900 hover:underline dark:text-slate-100"
@@ -175,6 +189,7 @@ export function CalendarView() {
                         {p.title}
                       </Link>
                     </div>
+
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       {p._count?.activities ?? 0} activities
                     </span>
@@ -188,6 +203,7 @@ export function CalendarView() {
             <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
               Scheduled Activities ({calQuery.data.activities.length})
             </h2>
+
             {calQuery.data.activities.length === 0 ? (
               <StatePanel
                 variant="empty"
@@ -207,12 +223,14 @@ export function CalendarView() {
                       >
                         {act.title}
                       </Link>
+
                       <p className="text-xs text-slate-600 dark:text-slate-400">
                         {formatLocalDateString(act.scheduledDate, locale)}
                         {act.startTime ? ` • ${act.startTime}` : ''}
                         {act.endTime ? `–${act.endTime}` : ''}
                       </p>
                     </div>
+
                     <ActivityStatusBadge status={act.status} />
                   </li>
                 ))}
