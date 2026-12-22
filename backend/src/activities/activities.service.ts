@@ -43,7 +43,6 @@ export class ActivitiesService {
         });
       }
     }
-
     if (goalId) {
       const goal = await this.prisma.goal.findFirst({
         where: { id: goalId, userId },
@@ -69,7 +68,6 @@ export class ActivitiesService {
       }
     }
   }
-
   async list(
     userId: string,
     query: {
