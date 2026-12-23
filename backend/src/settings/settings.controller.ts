@@ -14,7 +14,6 @@ export class SettingsController {
     private readonly planningPreferencesService: PlanningPreferencesService,
     private readonly localizationService: LocalizationService,
   ) {}
-
   @Get()
   async getAllSettings(@CurrentUser() user: AuthenticatedUser) {
     const [profile, planningPreferences, supportedLanguages] =
