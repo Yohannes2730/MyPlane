@@ -115,7 +115,6 @@ export class ActivitiesController {
   ) {
     return this.service.update(user.id, user.timezone, id, body);
   }
-
   @Post(':id/reschedule')
   async reschedule(
     @CurrentUser() user: AuthenticatedUser,
@@ -125,7 +124,6 @@ export class ActivitiesController {
   ) {
     return this.service.reschedule(user.id, user.timezone, id, body);
   }
-
   @Post(':id/confirm')
   async confirm(
     @CurrentUser() user: AuthenticatedUser,
