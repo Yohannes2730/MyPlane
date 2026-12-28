@@ -300,6 +300,9 @@ export const api = {
       priority?: PriorityLevel;
       remindersEnabled?: boolean;
       reminderMinutes?: number[];
+      scheduledDate?: string;
+      startTime?: string | null;
+      endTime?: string | null;
     },
   ) =>
     request<ActivityItem>(`/activities/${id}`, {

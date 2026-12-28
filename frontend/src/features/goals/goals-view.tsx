@@ -346,11 +346,12 @@ export function GoalsView() {
                       aria-label="Edit goal title"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
+                      placeholder="e.g. Complete 12 study sessions"
                       required
                     />
                     <Input
                       aria-label="Edit goal description"
-                      placeholder="Description"
+                      placeholder="e.g. Study for 45 minutes each weekday."
                       value={editDescription}
                       onChange={(e) => setEditDescription(e.target.value)}
                     />
@@ -360,7 +361,7 @@ export function GoalsView() {
                         type="number"
                         min="0"
                         step="any"
-                        placeholder="Current"
+                        placeholder="e.g. 4"
                         value={editCurrentValue}
                         onChange={(e) => setEditCurrentValue(e.target.value)}
                       />
@@ -369,13 +370,13 @@ export function GoalsView() {
                         type="number"
                         min="1"
                         step="any"
-                        placeholder="Target"
+                        placeholder="e.g. 12"
                         value={editTargetValue}
                         onChange={(e) => setEditTargetValue(e.target.value)}
                       />
                       <Input
                         aria-label="Unit"
-                        placeholder="Unit"
+                        placeholder="e.g. sessions"
                         value={editUnit}
                         onChange={(e) => setEditUnit(e.target.value)}
                       />

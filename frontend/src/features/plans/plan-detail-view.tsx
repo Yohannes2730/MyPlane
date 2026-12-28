@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, Check, Pencil, Play, Plus, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, Pencil, Play, Plus, Trash2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -72,6 +72,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
   const [rescheduleTarget, setRescheduleTarget] = useState<ActivityItem | null>(
     null,
   );
+  const [rescheduleTitle, setRescheduleTitle] = useState('');
   const [resDate, setResDate] = useState('');
   const [resStart, setResStart] = useState('');
   const [resEnd, setResEnd] = useState('');
@@ -202,16 +203,23 @@ export function PlanDetailView({ planId }: { planId: string }) {
   });
 
   const rescheduleMutation = useMutation({
-    mutationFn: () =>
-      api.rescheduleActivity(rescheduleTarget!.id, {
+    mutationFn: () => {
+      if (!rescheduleTarget) {
+        throw new Error('Choose an activity to edit.');
+      }
+      return api.updateActivity(rescheduleTarget.id, {
+        title: rescheduleTitle.trim(),
         scheduledDate: resDate,
         startTime: resStart || null,
         endTime: resEnd || null,
-      }),
+      });
+    },
     onSuccess: () => {
       setRescheduleTarget(null);
       invalidate();
     },
+    onError: (err) =>
+      setActionError(err instanceof Error ? err.message : t('common.error')),
   });
 
   if (planQuery.isLoading) {
@@ -342,6 +350,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
               <Input
                 value={editPlanTitle}
                 onChange={(e) => setEditPlanTitle(e.target.value)}
+                placeholder="e.g. Focus Sprint Plan"
                 required
               />
             </div>
@@ -352,6 +361,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
               <Input
                 value={editPlanDesc}
                 onChange={(e) => setEditPlanDesc(e.target.value)}
+                placeholder="e.g. A focused plan for this week's priorities."
               />
             </div>
             <div className="sm:col-span-2">
@@ -361,7 +371,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
               <Input
                 value={editPlanPriorities}
                 onChange={(e) => setEditPlanPriorities(e.target.value)}
-                placeholder="Comma separated"
+                placeholder="e.g. Deep Work, Reading, Exercise"
               />
             </div>
             <div className="sm:col-span-2">
@@ -372,6 +382,7 @@ export function PlanDetailView({ planId }: { planId: string }) {
                 rows={2}
                 value={editPlanNotes}
                 onChange={(e) => setEditPlanNotes(e.target.value)}
+                placeholder="e.g. Reserve mornings for focused work."
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
@@ -659,43 +670,71 @@ export function PlanDetailView({ planId }: { planId: string }) {
         </form>
       </Card>
 
-      {/* Reschedule Modal / Inline Panel */}
+      {/* Edit Activity */}
       {rescheduleTarget && (
         <Card className="border-sky-300 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/40">
           <h3 className="font-semibold text-slate-900 dark:text-white">
-            Reschedule: {rescheduleTarget.title}
+            Edit activity
           </h3>
           <form
-            className="mt-3 grid gap-3 sm:grid-cols-3"
+            className="mt-3 grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
+              if (!rescheduleTitle.trim()) return;
               rescheduleMutation.mutate();
             }}
           >
-            <Input
-              aria-label={t('activities.scheduledDate')}
-              type="date"
-              placeholder="2026-12-18"
-              value={resDate}
-              onChange={(e) => setResDate(e.target.value)}
-              required
-            />
-            <Input
-              aria-label={t('activities.startTime')}
-              type="time"
-              placeholder="09:30"
-              value={resStart}
-              onChange={(e) => setResStart(e.target.value)}
-            />
-            <Input
-              aria-label={t('activities.endTime')}
-              type="time"
-              placeholder="10:30"
-              value={resEnd}
-              onChange={(e) => setResEnd(e.target.value)}
-            />
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Activity
+              </label>
+              <Input
+                aria-label="Activity title"
+                value={rescheduleTitle}
+                onChange={(e) => setRescheduleTitle(e.target.value)}
+                placeholder="e.g. Finish the project proposal"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('activities.scheduledDate')}
+              </label>
+              <Input
+                aria-label={t('activities.scheduledDate')}
+                type="date"
+                placeholder="2026-12-18"
+                value={resDate}
+                onChange={(e) => setResDate(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('activities.startTime')}
+              </label>
+              <Input
+                aria-label={t('activities.startTime')}
+                type="time"
+                placeholder="09:30"
+                value={resStart}
+                onChange={(e) => setResStart(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('activities.endTime')}
+              </label>
+              <Input
+                aria-label={t('activities.endTime')}
+                type="time"
+                placeholder="10:30"
+                value={resEnd}
+                onChange={(e) => setResEnd(e.target.value)}
+              />
+            </div>
             {rescheduleMutation.error && (
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-2">
                 <StatePanel
                   variant="error"
                   message={
@@ -706,11 +745,11 @@ export function PlanDetailView({ planId }: { planId: string }) {
                 />
               </div>
             )}
-            <div className="flex gap-2 sm:col-span-3">
+            <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" disabled={rescheduleMutation.isPending}>
                 {rescheduleMutation.isPending
                   ? t('common.loading')
-                  : 'Save New Schedule'}
+                  : t('actions.save')}
               </Button>
               <Button
                 type="button"
@@ -818,24 +857,6 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       </Button>
                       <Button
                         size="sm"
-                        variant="outline"
-                        disabled={activityActionMutation.isPending}
-                        onClick={() => {
-                          rescheduleMutation.reset();
-                          setRescheduleTarget(act);
-                          setResDate(act.scheduledDate);
-                          setResStart(act.startTime ?? '');
-                          setResEnd(act.endTime ?? '');
-                        }}
-                      >
-                        <CalendarClock
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        {t('actions.reschedule')}
-                      </Button>
-                      <Button
-                        size="sm"
                         variant="ghost"
                         disabled={activityActionMutation.isPending}
                         onClick={() =>
@@ -850,6 +871,22 @@ export function PlanDetailView({ planId }: { planId: string }) {
                       </Button>
                     </>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={activityActionMutation.isPending}
+                    onClick={() => {
+                      rescheduleMutation.reset();
+                      setRescheduleTarget(act);
+                      setRescheduleTitle(act.title);
+                      setResDate(act.scheduledDate);
+                      setResStart(act.startTime ?? '');
+                      setResEnd(act.endTime ?? '');
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Button>
                   {(act.status === 'COMPLETED' ||
                     act.status === 'CANCELLED' ||
                     act.status === 'MISSED') && (
