@@ -7,14 +7,36 @@ async function main() {
   // 1. Seed supported languages (FR-048: English + Amharic)
   await prisma.supportedLanguage.upsert({
     where: { code: 'en' },
-    update: { name: 'English', nativeName: 'English', enabled: true, isDefault: true },
-    create: { code: 'en', name: 'English', nativeName: 'English', enabled: true, isDefault: true },
+    update: {
+      name: 'English',
+      nativeName: 'English',
+      enabled: true,
+      isDefault: true,
+    },
+    create: {
+      code: 'en',
+      name: 'English',
+      nativeName: 'English',
+      enabled: true,
+      isDefault: true,
+    },
   });
 
   await prisma.supportedLanguage.upsert({
     where: { code: 'am' },
-    update: { name: 'Amharic', nativeName: 'አማርኛ', enabled: true, isDefault: false },
-    create: { code: 'am', name: 'Amharic', nativeName: 'አማርኛ', enabled: true, isDefault: false },
+    update: {
+      name: 'Amharic',
+      nativeName: 'አማርኛ',
+      enabled: true,
+      isDefault: false,
+    },
+    create: {
+      code: 'am',
+      name: 'Amharic',
+      nativeName: 'አማርኛ',
+      enabled: true,
+      isDefault: false,
+    },
   });
 
   // 2. Seed baseline system settings
@@ -51,7 +73,9 @@ async function main() {
   const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'MyPlane Admin';
 
   if (adminEmail && adminPassword) {
-    let adminUser = await prisma.user.findUnique({ where: { email: adminEmail } });
+    let adminUser = await prisma.user.findUnique({
+      where: { email: adminEmail },
+    });
     if (!adminUser) {
       const hashedPassword = await hashPassword(adminPassword);
       adminUser = await prisma.user.create({
