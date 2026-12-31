@@ -147,7 +147,6 @@ export class ActivitiesService {
       }),
       this.prisma.activity.count({ where }),
     ]);
-
     return {
       items,
       total,
@@ -156,7 +155,6 @@ export class ActivitiesService {
       totalPages: Math.max(1, Math.ceil(total / query.limit)),
     };
   }
-
   async getById(userId: string, id: string) {
     const activity = await this.prisma.activity.findFirst({
       where: { id, userId },
